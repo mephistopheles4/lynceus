@@ -121,7 +121,7 @@ test('C10: demo-data.js presets pass strict counts.json v1 and preserve Configur
   assert.equal(counts52.agents[1].slug, 'new-agent[bot]');
 });
 
-test('C10: decoupled render cache key excludes visual toggles and visual re-render stays < 25 ms', () => {
+test('C10: decoupled render cache key excludes visual toggles and visual re-render stays < 25 ms', (t) => {
   const baseKey = buildDataCacheKey(DEMO_DEFAULT_CONFIG);
   const visualConfig = {
     ...DEMO_DEFAULT_CONFIG,
@@ -139,13 +139,18 @@ test('C10: decoupled render cache key excludes visual toggles and visual re-rend
   const projected = applyVisualOverridesToCounts(DEMO_COUNTS_52W, visualConfig);
   assert.equal(projected.agents[0].ramp, 'rose');
 
-  // Warm JIT then measure visual-only re-render time
-  renderSvgs(projected, visualConfig);
-  const t0 = performance.now();
-  const svgs = renderSvgs(projected, visualConfig);
-  const elapsed = performance.now() - t0;
-  assert.equal(svgs.length, 6);
-  assert.ok(elapsed < 25, `Visual-only re-render took ${elapsed.toFixed(2)} ms (budget < 25 ms)`);
+  // Warm JIT, then take the median of nine, so one pause on a busy machine doesn't count as slow
+  assert.equal(renderSvgs(projected, visualConfig).length, 6);
+  const samples = [];
+  for (let i = 0; i < 9; i++) {
+    const t0 = performance.now();
+    renderSvgs(projected, visualConfig);
+    samples.push(performance.now() - t0);
+  }
+  samples.sort((a, b) => a - b);
+  const took = `Visual-only re-render took a median of ${samples[4].toFixed(2)} ms (${samples.map((s) => s.toFixed(1)).join(', ')})`;
+  t.diagnostic(took);
+  assert.ok(samples[4] < 25, `${took}, budget < 25 ms`);
 });
 
 test('C10: normalizeBotSlugInput and scoped error clearing (schedule error keeps SVGs intact)', () => {
