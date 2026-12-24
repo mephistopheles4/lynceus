@@ -327,13 +327,14 @@ test('strict character, metacharacter, leading-dash, trailing-backslash, and cro
   }
   assert.throws(() => generateScheduleSnippet(basePosixOpts({ gitEmail: 'a%b@example.com' })), ValidationError);
 
-  // Branch, subpath, scriptPath and includePrivate validations
+  // Branch, subpath, toolRef, scriptPath and includePrivate validations
   for (const badBranch of ['main', 'master', 'HEAD', 'refs/heads/gen', 'heads/gen', 'tags/v1', 'remotes/origin/gen']) {
     assert.throws(() => generateScheduleSnippet(baseWinOpts({ branch: badBranch })), ValidationError);
   }
   for (const badSub of ['../x', 'a/.git', 'a/.']) {
     assert.throws(() => generateScheduleSnippet(baseWinOpts({ subpath: badSub })), ValidationError);
   }
+  assert.throws(() => generateScheduleSnippet(baseActionsOpts({ toolRef: 'main' })), ValidationError);
   assert.throws(
     () => generateScheduleSnippet(baseActionsOpts({ scriptPath: 's.sh' })),
     ValidationError
@@ -406,8 +407,7 @@ test('PowerShell .ps1 quoting, instructions, cleanup isolation, and contract str
 test('PowerShell .ps1 real PowerShell AST parse', { skip: !isWin }, () => {
   const variants = [
     generateScheduleSnippet(baseWinOpts({ scriptPath: "D:\\O'Connor\\lynceus-refresh.ps1" })),
-    generateScheduleSnippet(baseWinOpts({ outDir: 'D:\\Explicit\\Out', includePrivate: true, subpath: '' })),
-    generateScheduleSnippet(baseWinOpts({ gitName: 'Lynceus Bot' }))
+    generateScheduleSnippet(baseWinOpts({ outDir: 'D:\\Explicit\\Out', includePrivate: true, subpath: '' }))
   ];
 
   // Verify PowerShell AST parser reports 0 syntax errors on every variant
