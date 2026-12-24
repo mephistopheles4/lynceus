@@ -89,6 +89,9 @@ you rely on them:
 | Branch protection / ruleset on `main` | Require pull requests and green `check`, `check-windows`, `typecheck`, and `audit` checks before merge |
 | GitHub Pages built from Actions | Workflow-only deployment (`pages.yml`) of the static demo bundle (`dist-pages/`) |
 
+[`.github/CODEOWNERS`](.github/CODEOWNERS) routes every pull request to the
+maintainer for review.
+
 ## What is deliberately not defended against
 
 Consistent with [`docs/THREAT-MODEL.md`](docs/THREAT-MODEL.md):
