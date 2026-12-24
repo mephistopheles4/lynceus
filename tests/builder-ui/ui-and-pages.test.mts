@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import os from 'node:os';
@@ -223,13 +223,28 @@ test('C10: build-pages.mts builds clean dist-pages/, passes subpath fetch check,
       await new Promise((resolve) => server.close(resolve));
     }
 
-    // Verify leak scanner fails non-zero on forbidden markers
-    for (const marker of ['127.0.0.1', 'api.github.com', 'GITHUB_TOKEN', 'C:\\Users\\alice', 'H:\\src\\repo', '/Users/alice', '/home/bob', 'mephistopheles4']) {
+    // Each marker goes into a file the build allows, so only the leak scanner can refuse it.
+    for (const [marker, rule] of [
+      ['127.0.0.1', 'loopback IP (127.0.0.1)'],
+      ['api.github.com', 'GitHub API origin (api.github.com)'],
+      ['GITHUB_TOKEN', 'GITHUB_TOKEN identifier'],
+      ['C:\\Users\\alice', 'Windows C:\\Users path'],
+      ['H:\\src\\repo', 'Windows H:\\src path'],
+      ['/Users/alice', 'POSIX /Users/ path'],
+      ['/home/bob', 'POSIX /home/ path'],
+      ['mephistopheles4', 'real profile owner marker'],
+      ['public+private', 'private scope marker'],
+      [`ghp_${'a'.repeat(12)}`, 'GitHub token prefix'],
+      ['fonts.googleapis.com', 'external Google Fonts']
+    ]) {
       const dirtyPublic = path.join(tmpRoot, 'dirty-public');
       rmSync(dirtyPublic, { recursive: true, force: true });
       cpSync(PUBLIC_DIR, dirtyPublic, { recursive: true });
-      writeFileSync(path.join(dirtyPublic, 'leak.js'), `export const x = ${JSON.stringify(marker)};\n`);
-      await assert.rejects(() => buildPages({ outDir: path.join(tmpRoot, 'dirty-out'), publicDir: dirtyPublic }));
+      appendFileSync(path.join(dirtyPublic, 'styles.css'), `\n/* ${marker} */\n`);
+      await assert.rejects(
+        () => buildPages({ outDir: path.join(tmpRoot, 'dirty-out'), publicDir: dirtyPublic }),
+        { message: `Pages build leak check failed in styles.css: matched ${rule}` }
+      );
     }
 
     for (const badFile of ['lynceus.json', '.env', 'private-config.json']) {
