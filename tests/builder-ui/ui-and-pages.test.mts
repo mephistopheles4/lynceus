@@ -252,13 +252,17 @@ test('C10: build-pages.mts builds clean dist-pages/, passes subpath fetch check,
       );
     }
 
-    for (const badFile of ['lynceus.json', '.env', 'private-config.json']) {
+    for (const [badFile, message] of [
+      ['lynceus.json', 'Pages build leak check failed: unexpected lynceus.json in dist-pages'],
+      ['.env', 'Pages build failed: unexpected asset in dist-pages: .env'],
+      ['private-config.json', 'Pages build failed: unexpected asset in dist-pages: private-config.json']
+    ]) {
       const cfgPublic = path.join(tmpRoot, `cfg-${badFile.replace(/[^a-z]/gi, '_')}`);
       cpSync(PUBLIC_DIR, cfgPublic, { recursive: true });
       writeFileSync(path.join(cfgPublic, badFile), '{}');
       await assert.rejects(
         () => buildPages({ outDir: path.join(tmpRoot, 'cfg-out'), publicDir: cfgPublic }),
-        new RegExp(badFile.replace(/\./g, '\\.'))
+        { message }
       );
     }
   } finally {

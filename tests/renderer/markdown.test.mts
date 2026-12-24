@@ -59,7 +59,7 @@ test('relative markdownBase', () => {
   const rel = renderMarkdownSnippet({ owner: 'acme', markdownBase: 'relative', agents: AGENTS });
   assert.ok(rel.includes('srcset="./agent-activity/unified-52w-dark.svg"'));
   assert.ok(rel.includes('src="./agent-activity/unified-52w-light.svg"'));
-  assert.equal(rel.includes('raw.githubusercontent.com'), false);
+  assert.doesNotMatch(rel, /:\/\//); // no absolute URL at all
   const relRoot = renderMarkdownSnippet({ markdownBase: 'relative', subpath: '', agents: AGENTS });
   assert.ok(relRoot.includes('srcset="./unified-52w-dark.svg"'));
 });
