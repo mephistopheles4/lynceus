@@ -150,7 +150,7 @@ function checkModuleSpecifiers() {
   for (const rel of CODE_DIRS) {
     collectJsFiles(path.join(ROOT_DIR, rel), files);
   }
-  const importStmtRe = /(?:^|;|\n)\s*(?:import\s+(?:[\s\S]*?\s+from\s+)?|export\s+(?:\*|\{[^}]*\})\s+from\s+)['"]([^'"]+)['"]/g;
+  const importStmtRe = /(?:^|;|\n)\s*(?:import\s+(?:[\s\S]*?\s+from\s+)?|export\s+(?:type\s+)?(?:\*|\{[^}]*\})\s+from\s+)['"]([^'"]+)['"]/g;
 
   for (const file of files) {
     const raw = readFileSync(file, 'utf8');

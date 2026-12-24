@@ -33,7 +33,13 @@ for (const file of files) {
   if (file.endsWith('.mts')) {
     // Node 24's --check refuses types, so check the code that is left without them.
     const input = stripTypeScriptTypes(readFileSync(file, 'utf8'), { sourceUrl: file });
-    execFileSync(process.execPath, ['--check', '--input-type=module', '-'], { input, stdio: ['pipe', 'inherit', 'inherit'] });
+    try {
+      execFileSync(process.execPath, ['--check', '--input-type=module', '-'], { input, stdio: ['pipe', 'inherit', 'inherit'] });
+    } catch (err) {
+      // Node only knows this code as [stdin].
+      console.error(`Lint failed in ${file}`);
+      throw err;
+    }
     continue;
   }
   execFileSync(process.execPath, ['--check', file], { stdio: 'inherit' });

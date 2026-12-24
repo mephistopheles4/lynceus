@@ -86,7 +86,7 @@ you rely on them:
 | Secret scanning & push protection | Blocks accidental credential pushes |
 | CodeQL (default setup) | Static security analysis for JavaScript and GitHub Actions |
 | Private vulnerability reporting | Confidential reporting channel described at the top of this file |
-| Branch protection / ruleset on `main` | Require pull requests and green `check`, `check-windows`, and `audit` checks before merge |
+| Branch protection / ruleset on `main` | Require pull requests and green `check`, `check-windows`, `typecheck`, and `audit` checks before merge |
 | GitHub Pages built from Actions | Workflow-only deployment (`pages.yml`) of the static demo bundle (`dist-pages/`) |
 
 ## What is deliberately not defended against

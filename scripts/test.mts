@@ -19,6 +19,10 @@ function collectTestFiles(dir: string, out: string[]) {
       collectTestFiles(fullPath, out);
     } else if (entry.isFile() && entry.name.endsWith('.test.mts')) {
       out.push(fullPath);
+    } else if (/\.test\.[cm]?[jt]s$/.test(entry.name)) {
+      // A test under an old ending would otherwise be left out unnoticed.
+      console.error(`Rename ${path.relative(ROOT_DIR, fullPath)} to end in .test.mts`);
+      process.exit(1);
     }
   }
 }
