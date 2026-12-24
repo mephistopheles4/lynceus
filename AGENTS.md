@@ -3,7 +3,7 @@
 Before you patch anything, read [`CONTRIBUTING.md`](CONTRIBUTING.md) and run:
 
 ```sh
-node scripts/check.mjs
+node scripts/check.mts
 ```
 
 Key architectural and security references in this repository:
@@ -17,6 +17,6 @@ Key architectural and security references in this repository:
 
 ## Constraints
 
-- **Zero dependencies:** Keep `package.json` free of runtime and dev dependencies; import only `node:` built-ins (and zero `node:*` imports in `src/renderer/`).
+- **Zero dependencies:** Keep `package.json` free of runtime and dev dependencies; import only `node:` built-ins (and zero `node:*` imports in `src/renderer/`). The type checker lives in `gates/`, apart from the package.
 - **Privacy & Camo invariants:** Never weaken canary checks (`counts.json`, SVGs, `stderr`, `/api/*`, or `dist-pages/`).
 - **Local vs public history:** Never commit `lynceus.json`, `counts.json`, or live tokens.

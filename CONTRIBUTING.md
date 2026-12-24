@@ -14,7 +14,7 @@ npm run check
 Or run the script directly with Node 24 or later:
 
 ```sh
-node scripts/check.mjs
+node scripts/check.mts
 ```
 
 That single command is the contract CI runs (`check` on Linux and
@@ -23,14 +23,24 @@ That single command is the contract CI runs (`check` on Linux and
 1. `package.json` holds zero `dependencies`, zero `devDependencies`, and zero
    install lifecycle scripts (`preinstall`, `install`, `postinstall`, `prepare`).
 2. No lockfile (`package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`, etc.),
-   `.npmrc`, `.yarnrc.yml`, or `binding.gyp` exists in the tree.
-3. No `.mjs` or `.js` file imports a non-builtin / non-relative module specifier.
+   `.npmrc`, `.yarnrc.yml`, or `binding.gyp` exists in the tree, apart from the
+   type checker's own `gates/package-lock.json`.
+3. No `.mts`, `.mjs` or `.js` file imports a non-builtin / non-relative module specifier.
 4. Root and governance Markdown files tag every fenced code block with a
    language (`text` for plain blocks).
-5. `scripts/lint.mjs` (`node --check` on every `.mjs`/`.js` file) passes.
-6. `scripts/test.mjs` (`node --test`) passes.
-7. `scripts/build-pages.mjs` builds `dist-pages/` cleanly and passes every
+5. `scripts/lint.mts` (`node --check` on every `.mts`, `.mjs` and `.js`
+   file) passes.
+6. `scripts/test.mts` (`node --test`) passes.
+7. `scripts/build-pages.mts` builds `dist-pages/` cleanly and passes every
    static leak and hygiene check.
+
+CI also runs the type check (`typecheck`). To run it yourself:
+
+```sh
+npm ci --prefix gates --ignore-scripts
+node gates/node_modules/typescript/bin/tsc -p .
+node gates/node_modules/typescript/bin/tsc -p tests
+```
 
 GitHub Actions also runs [`.github/workflows/zizmor.yml`](.github/workflows/zizmor.yml)
 over `.github/workflows/` (failing on any workflow security finding) and
@@ -40,15 +50,31 @@ CodeQL default setup over JavaScript and Actions. See
 ## Environment
 
 - **Node.js `>= 24.0.0`** and nothing else. There is no `npm install` step and
-  no `node_modules` directory.
+  no `node_modules` directory at the root. The type checker is the one thing
+  installed, in `gates/`, and only to run the type check.
 - Worktrees work out of the box with zero setup.
+
+## TypeScript
+
+Node 24 runs the `.mts` files as they are, by dropping the types. There is no
+build step, so use only types that can be dropped (no `enum`, no parameter
+properties), and write class fields as `declare`.
+
+These files stay JavaScript:
+
+- `bin/lynceus.mjs` has to load on an older Node to say that Node 24 is needed.
+- `src/renderer/*.mjs` and `src/builder-ui/public/*.js` are served to the
+  browser as they are, and a browser does not drop types.
+
+Node does not drop types from files inside `node_modules`, so publishing this
+package to npm would need a build step first.
 
 ## Tests
 
 The test suite uses Node's built-in test runner (`node --test`).
 
 - **Zero live network calls in `tests/`:** Mock GitHub GraphQL/REST responses
-  via [`tests/fixtures/github-mocks.mjs`](tests/fixtures/github-mocks.mjs) and
+  via [`tests/fixtures/github-mocks.mts`](tests/fixtures/github-mocks.mts) and
   clear `GITHUB_TOKEN` / `GH_TOKEN` in CLI tests unless testing explicit env
   resolution.
 - **Privacy canaries stay mandatory:** Never weaken canary assertions verifying
@@ -63,13 +89,13 @@ The test suite uses Node's built-in test runner (`node --test`).
 To run individual test files while iterating:
 
 ```sh
-node scripts/test.mjs tests/cli/snippets.test.mjs
+node scripts/test.mts tests/cli/snippets.test.mts
 ```
 
 Always finish with the full contract check before opening a pull request:
 
 ```sh
-node scripts/check.mjs
+node scripts/check.mts
 ```
 
 ## What a good patch looks like

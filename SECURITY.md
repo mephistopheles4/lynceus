@@ -42,7 +42,7 @@ Lynceus is built around five explicit trust boundaries documented in
   zero external URLs beyond `xmlns="http://www.w3.org/2000/svg"`, and zero inline
   `style=`. Scheduled scripts push `*.svg` only (never `counts.json`) to a
   dedicated non-default orphan branch using UTC noreply metadata. The static
-  GitHub Pages demo bundle (`scripts/build-pages.mjs`) enforces a closed
+  GitHub Pages demo bundle (`scripts/build-pages.mts`) enforces a closed
   9-asset allowlist and scans output files to reject localhost URLs, tokens, or
   workstation paths.
 - **`B4` Outbound GitHub Auth:** Tokens (`GITHUB_TOKEN`, `GH_TOKEN`, or `gh auth
@@ -54,9 +54,10 @@ Lynceus is built around five explicit trust boundaries documented in
   shared temporary folders, Win32 trailing-`\` protection on `scriptPath`, and
   POSIX `'\''` / `cron` `%` escaping protect scheduled runs.
 - **Zero dependencies:** `package.json` ships `dependencies: {}` and
-  `devDependencies: {}`, imports Node.js built-ins only, and `scripts/check.mjs`
+  `devDependencies: {}`, imports Node.js built-ins only, and `scripts/check.mts`
   fails on any lockfile, `.npmrc`, `.yarnrc.yml`, `binding.gyp`, or non-builtin
-  package import.
+  package import. The one lockfile it allows is `gates/package-lock.json`: the
+  type checker, which CI installs in a job of its own and Lynceus never loads.
 
 ## Scanners in CI
 
