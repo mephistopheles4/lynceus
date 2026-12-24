@@ -26,6 +26,12 @@ function withTempDir(fn) {
   }
 }
 
+/** Environment that sends a generated script's own temporary folders into `dir`. */
+function envWithTemp(dir) {
+  mkdirSync(dir);
+  return { ...process.env, TEMP: dir, TMP: dir, TMPDIR: dir };
+}
+
 function baseWinOpts(overrides = {}) {
   return {
     target: 'task-scheduler',
@@ -428,57 +434,51 @@ test('PowerShell .ps1 real PowerShell AST parse', { skip: !isWin }, () => {
 });
 
 test('POSIX cron .sh syntax check and bare-remote execution', { skip: isWin }, () => {
-  const stateDir = mkdtempSync(path.join(os.homedir(), '.lynceus-test-state-'));
-  try {
-    withTempDir((base) => {
-      const bare = path.join(base, 'remote.git');
-      const work = path.join(base, 'work');
-      const cfgDir = path.join(base, 'private-cfg');
-      const mockBin = path.join(base, 'mock-bin.mjs');
-      mkdirSync(cfgDir);
-      writeFileSync(
-        mockBin,
-        [
-          "import { mkdirSync, writeFileSync } from 'node:fs';",
-          "import path from 'node:path';",
-          "const idx = process.argv.indexOf('--out-dir');",
-          'const outDir = process.argv[idx + 1];',
-          'mkdirSync(outDir, { recursive: true });',
-          "writeFileSync(path.join(outDir, 'unified-52w-light.svg'), '<svg/>');"
-        ].join('\n')
-      );
+  withTempDir((base) => {
+    const bare = path.join(base, 'remote.git');
+    const work = path.join(base, 'work');
+    const cfgDir = path.join(base, 'private-cfg');
+    const mockBin = path.join(base, 'mock-bin.mjs');
+    mkdirSync(cfgDir);
+    writeFileSync(
+      mockBin,
+      [
+        "import { mkdirSync, writeFileSync } from 'node:fs';",
+        "import path from 'node:path';",
+        "const idx = process.argv.indexOf('--out-dir');",
+        'const outDir = process.argv[idx + 1];',
+        'mkdirSync(outDir, { recursive: true });',
+        "writeFileSync(path.join(outDir, 'unified-52w-light.svg'), '<svg/>');"
+      ].join('\n')
+    );
 
-      execFileSync('git', ['init', '--bare', '--initial-branch=main', bare], { stdio: 'pipe' });
-      execFileSync('git', ['clone', bare, work], { stdio: 'pipe' });
-      execFileSync('git', ['-C', work, 'config', 'user.name', 'Init'], { stdio: 'pipe' });
-      execFileSync('git', ['-C', work, 'config', 'user.email', 'init@example.com'], { stdio: 'pipe' });
-      execFileSync('git', ['-C', work, 'config', 'commit.gpgsign', 'false'], { stdio: 'pipe' });
-      writeFileSync(path.join(work, 'README.md'), '# Init\n');
-      execFileSync('git', ['-C', work, 'add', 'README.md'], { stdio: 'pipe' });
-      execFileSync('git', ['-C', work, 'commit', '-m', 'Initial commit'], { stdio: 'pipe' });
-      execFileSync('git', ['-C', work, 'push', 'origin', 'main'], { stdio: 'pipe' });
+    execFileSync('git', ['init', '--bare', '--initial-branch=main', bare], { stdio: 'pipe' });
+    execFileSync('git', ['clone', bare, work], { stdio: 'pipe' });
+    execFileSync('git', ['-C', work, 'config', 'user.name', 'Init'], { stdio: 'pipe' });
+    execFileSync('git', ['-C', work, 'config', 'user.email', 'init@example.com'], { stdio: 'pipe' });
+    execFileSync('git', ['-C', work, 'config', 'commit.gpgsign', 'false'], { stdio: 'pipe' });
+    writeFileSync(path.join(work, 'README.md'), '# Init\n');
+    execFileSync('git', ['-C', work, 'add', 'README.md'], { stdio: 'pipe' });
+    execFileSync('git', ['-C', work, 'commit', '-m', 'Initial commit'], { stdio: 'pipe' });
+    execFileSync('git', ['-C', work, 'push', 'origin', 'main'], { stdio: 'pipe' });
 
-      const cfgPath = path.join(cfgDir, 'lynceus.json');
-      writeFileSync(cfgPath, '{}');
-      const res = generateScheduleSnippet({
-        target: 'cron',
-        owner: 'octo',
-        repoDir: work,
-        configPath: cfgPath,
-        binPath: mockBin,
-        env: { ...process.env, XDG_STATE_HOME: stateDir },
-        tmpdir: path.join(base, 'fake-tmp')
-      });
-      mkdirSync(path.dirname(res.scriptPath), { recursive: true });
-      writeFileSync(res.scriptPath, res.snippet, { mode: 0o600 });
-      execFileSync('/bin/sh', ['-n', res.scriptPath], { stdio: 'pipe' });
-      execFileSync('/bin/sh', [res.scriptPath], { stdio: 'pipe' });
-      const count = execFileSync('git', ['--git-dir', bare, 'rev-list', '--count', 'refs/heads/generated'], { encoding: 'utf8' }).trim();
-      assert.equal(count, '1');
+    const cfgPath = path.join(cfgDir, 'lynceus.json');
+    writeFileSync(cfgPath, '{}');
+    const res = generateScheduleSnippet({
+      target: 'cron',
+      owner: 'octo',
+      repoDir: work,
+      configPath: cfgPath,
+      binPath: mockBin
     });
-  } finally {
-    rmSync(stateDir, { recursive: true, force: true });
-  }
+    // Not res.scriptPath, which can name a real folder outside this test.
+    const shPath = path.join(cfgDir, 'lynceus-refresh.sh');
+    writeFileSync(shPath, res.snippet, { mode: 0o600 });
+    execFileSync('/bin/sh', ['-n', shPath], { stdio: 'pipe' });
+    execFileSync('/bin/sh', [shPath], { stdio: 'pipe', env: envWithTemp(path.join(base, 'tmp')) });
+    const count = execFileSync('git', ['--git-dir', bare, 'rev-list', '--count', 'refs/heads/generated'], { encoding: 'utf8' }).trim();
+    assert.equal(count, '1');
+  });
 });
 
 test('C11 end-to-end bare-remote orphan push, no-op skip, force-replace, and default-branch guard', { skip: !isWin }, () => {
@@ -523,7 +523,6 @@ test('C11 end-to-end bare-remote orphan push, no-op skip, force-replace, and def
     execFileSync('git', ['-C', work, 'push', 'origin', 'main'], { stdio: 'pipe' });
     const mainShaBefore = execFileSync('git', ['--git-dir', bare, 'rev-parse', 'refs/heads/main'], { encoding: 'utf8' }).trim();
 
-    // Note: pass tmpdir outside `base` so explicit scriptPath under `base/private-cfg` passes exclusion check
     const res = generateScheduleSnippet({
       target: 'task-scheduler',
       owner: 'octo',
@@ -532,15 +531,17 @@ test('C11 end-to-end bare-remote orphan push, no-op skip, force-replace, and def
       repoDir: work,
       configPath: cfgPath,
       outDir,
-      binPath: mockBin,
-      tmpdir: path.join(base, 'fake-tmp-not-used')
+      binPath: mockBin
     });
-    const ps1Path = res.scriptPath;
+    // Not res.scriptPath, which can name a real folder outside this test.
+    const ps1Path = path.join(cfgDir, 'lynceus-refresh.ps1');
     writeFileSync(ps1Path, res.snippet, 'utf8');
+    const env = envWithTemp(path.join(base, 'tmp'));
 
     // 1. First run: creates single orphan commit on refs/heads/generated
     execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', ps1Path], {
-      stdio: 'pipe'
+      stdio: 'pipe',
+      env
     });
     const genSha1 = execFileSync('git', ['--git-dir', bare, 'rev-parse', 'refs/heads/generated'], { encoding: 'utf8' }).trim();
     assert.match(genSha1, /^[0-9a-f]{40}$/);
@@ -571,7 +572,8 @@ test('C11 end-to-end bare-remote orphan push, no-op skip, force-replace, and def
 
     // 2. Second run with identical SVGs: skips push cleanly (SHA unchanged)
     execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', ps1Path], {
-      stdio: 'pipe'
+      stdio: 'pipe',
+      env
     });
     const genSha2 = execFileSync('git', ['--git-dir', bare, 'rev-parse', 'refs/heads/generated'], { encoding: 'utf8' }).trim();
     assert.equal(genSha2, genSha1);
@@ -579,7 +581,8 @@ test('C11 end-to-end bare-remote orphan push, no-op skip, force-replace, and def
     // 3. Third run with updated SVG: force-replaces orphan commit cleanly
     writeFileSync(cfgPath, JSON.stringify({ marker: 'v2' }));
     execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', ps1Path], {
-      stdio: 'pipe'
+      stdio: 'pipe',
+      env
     });
     const genSha3 = execFileSync('git', ['--git-dir', bare, 'rev-parse', 'refs/heads/generated'], { encoding: 'utf8' }).trim();
     assert.notEqual(genSha3, genSha1);
@@ -612,14 +615,14 @@ test('C11 end-to-end bare-remote orphan push, no-op skip, force-replace, and def
       branch: 'trunk',
       repoDir: trunkWork,
       configPath: cfgPath,
-      scriptPath: path.join(cfgDir, 'trunk-refresh.ps1'),
-      binPath: mockBin,
-      tmpdir: path.join(base, 'fake-tmp-not-used')
+      binPath: mockBin
     });
-    writeFileSync(trunkRes.scriptPath, trunkRes.snippet, 'utf8');
+    const trunkPs1Path = path.join(cfgDir, 'trunk-refresh.ps1');
+    writeFileSync(trunkPs1Path, trunkRes.snippet, 'utf8');
     assert.throws(
-      () => execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', trunkRes.scriptPath], {
-        stdio: 'pipe'
+      () => execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', trunkPs1Path], {
+        stdio: 'pipe',
+        env
       })
     );
     assert.equal(
