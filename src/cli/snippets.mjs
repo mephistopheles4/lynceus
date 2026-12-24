@@ -20,7 +20,6 @@ export const DEFAULT_TOOL_REF = null;
 const TARGETS = new Set(['task-scheduler', 'cron', 'actions']);
 const SCOPE_TYPES = new Set(['user', 'org']);
 const SHA40_RE = /^[0-9a-f]{40}$/i;
-const PACKAGE_PIN_RE = /^lynceus@[0-9]+\.[0-9]+\.[0-9]+(?:-[a-zA-Z0-9.-]+)?$/;
 const GIT_NAME_RE = /^[a-zA-Z0-9 ._-]{1,64}$/;
 const GIT_EMAIL_RE = /^[a-zA-Z0-9._+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 const TASK_NAME_RE = /^[a-zA-Z0-9_-]{1,64}$/;
@@ -177,10 +176,6 @@ function normalizeOptions(options) {
     fail('--script-path is not valid with --target actions');
   }
 
-  if (options.toolRef !== undefined && options.packagePin !== undefined) {
-    fail('--tool-ref and --package-pin cannot be used together');
-  }
-
   const owner = validateOwner(options.owner);
   const scopeType = options.scopeType ?? 'user';
   if (!SCOPE_TYPES.has(scopeType)) fail('scopeType must be "user" or "org"');
@@ -195,14 +190,10 @@ function normalizeOptions(options) {
   if (defaultToolRef !== null && (typeof defaultToolRef !== 'string' || !SHA40_RE.test(defaultToolRef))) {
     fail('defaultToolRef must be null or a 40-character hexadecimal commit SHA');
   }
-  const packagePin = options.packagePin;
-  if (packagePin !== undefined && (typeof packagePin !== 'string' || !PACKAGE_PIN_RE.test(packagePin))) {
-    fail('packagePin must match lynceus@<semver>');
-  }
 
   const effectiveToolRef = toolRef ?? defaultToolRef ?? null;
-  if (target === 'actions' && packagePin === undefined && effectiveToolRef === null) {
-    fail('Actions workflow requires --tool-ref <40-hex-sha> or --package-pin <lynceus@version> before release');
+  if (target === 'actions' && effectiveToolRef === null) {
+    fail('Actions workflow requires --tool-ref <40-hex-sha>');
   }
 
   const gitName = options.gitName ?? 'lynceus-bot';
@@ -233,8 +224,7 @@ function normalizeOptions(options) {
     ['gitName', gitName],
     ['gitEmail', gitEmail],
     ['taskName', taskName],
-    ...(toolRef !== undefined ? [['toolRef', toolRef]] : []),
-    ...(packagePin !== undefined ? [['packagePin', packagePin]] : [])
+    ...(toolRef !== undefined ? [['toolRef', toolRef]] : [])
   ]) {
     assertSafeChars(v, k, { disallowPercent: target === 'cron' });
   }
@@ -251,7 +241,6 @@ function normalizeOptions(options) {
     rawRepo,
     rawOutDir,
     scriptPath,
-    packagePin,
     effectiveToolRef,
     gitName,
     gitEmail,
@@ -268,9 +257,7 @@ function buildPrivacyNotice(includePrivate) {
 function buildPowerShellSnippet(cfg, paths) {
   const { resolvedRepo, resolvedConfig, resolvedOutDir, absScriptPath, resolvedBinPath } = paths;
   const modeFlag = cfg.includePrivate ? '--include-private' : '--public-only';
-  const buildArgs = cfg.packagePin
-    ? `& 'lynceus' 'build' '--config' $ConfigPath '--out-dir' $OutDir '${modeFlag}'`
-    : `& 'node' ${quotePs(resolvedBinPath)} 'build' '--config' $ConfigPath '--out-dir' $OutDir '${modeFlag}'`;
+  const buildArgs = `& 'node' ${quotePs(resolvedBinPath)} 'build' '--config' $ConfigPath '--out-dir' $OutDir '${modeFlag}'`;
   const addPattern = cfg.subpath ? `${cfg.subpath}/*.svg` : './*.svg';
 
   const outDirInit = resolvedOutDir
@@ -404,9 +391,7 @@ function buildPowerShellSnippet(cfg, paths) {
 function buildCronSnippet(cfg, paths) {
   const { resolvedRepo, resolvedConfig, resolvedOutDir, absScriptPath, resolvedBinPath } = paths;
   const modeFlag = cfg.includePrivate ? '--include-private' : '--public-only';
-  const buildCmd = cfg.packagePin
-    ? `'lynceus' 'build' '--config' "$CONFIG_PATH" '--out-dir' "$OUT_DIR" '${modeFlag}'`
-    : `'node' ${quoteSh(resolvedBinPath)} 'build' '--config' "$CONFIG_PATH" '--out-dir' "$OUT_DIR" '${modeFlag}'`;
+  const buildCmd = `'node' ${quoteSh(resolvedBinPath)} 'build' '--config' "$CONFIG_PATH" '--out-dir' "$OUT_DIR" '${modeFlag}'`;
 
   const outSetup = resolvedOutDir
     ? `OUT_DIR=${quoteSh(resolvedOutDir)}\nCLEANUP_OUT=0\nmkdir -p -- "$OUT_DIR"`
@@ -520,26 +505,8 @@ function buildActionsSnippet(cfg) {
   const normConfig = validateActionsRelPath(cfg.rawConfig, 'configPath', { stripDefaultDotSlash: true });
   const normOutDir = cfg.rawOutDir !== undefined ? validateActionsRelPath(cfg.rawOutDir, 'outDir') : '';
 
-  const toolStep = cfg.packagePin
-    ? [
-        '      - name: Install Lynceus',
-        '        env:',
-        `          LYNCEUS_PACKAGE_PIN: ${quoteYaml(cfg.packagePin)}`,
-        '        run: npm install -g -- "$LYNCEUS_PACKAGE_PIN" --ignore-scripts'
-      ]
-    : [
-        '      - name: Checkout Lynceus tool',
-        `        uses: actions/checkout@${PINNED_ACTIONS_CHECKOUT}`,
-        '        with:',
-        "          repository: 'mephistopheles4/lynceus'",
-        `          ref: ${quoteYaml(cfg.effectiveToolRef)}`,
-        "          path: '.lynceus-tool'",
-        '          persist-credentials: false'
-      ];
-
-  const buildCmd = cfg.packagePin
-    ? 'lynceus build --config "$LYNCEUS_CONFIG_PATH" --out-dir "$OUT_DIR" --public-only'
-    : 'node .lynceus-tool/bin/lynceus.mjs build --config "$LYNCEUS_CONFIG_PATH" --out-dir "$OUT_DIR" --public-only';
+  const buildCmd =
+    'node .lynceus-tool/bin/lynceus.mjs build --config "$LYNCEUS_CONFIG_PATH" --out-dir "$OUT_DIR" --public-only';
 
   const snippet = [
     'name: Lynceus Activity Graph',
@@ -564,7 +531,13 @@ function buildActionsSnippet(cfg) {
     '        with:',
     "          node-version: '24'",
     '',
-    ...toolStep,
+    '      - name: Checkout Lynceus tool',
+    `        uses: actions/checkout@${PINNED_ACTIONS_CHECKOUT}`,
+    '        with:',
+    "          repository: 'mephistopheles4/lynceus'",
+    `          ref: ${quoteYaml(cfg.effectiveToolRef)}`,
+    "          path: '.lynceus-tool'",
+    '          persist-credentials: false',
     '',
     '      - name: Build and push SVG activity graph',
     '        env:',

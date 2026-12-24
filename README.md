@@ -67,30 +67,41 @@ synthetic data).
    2. the `GH_TOKEN` environment variable,
    3. the GitHub CLI, signed in with `gh auth login` (`gh` is resolved only from
       absolute `PATH` directories).
-2. **Install.** `npm install -g lynceus`, or run `npx lynceus`, or from a
-   checkout `node bin/lynceus.mjs`.
-3. **Set up.** Run `lynceus init` and pick your bots in the Builder UI. It saves
-   `lynceus.json`.
+2. **Install.** Clone this repository beside your profile repository. There is
+   nothing else to install:
+
+   ```sh
+   git clone https://github.com/mephistopheles4/lynceus.git
+   ```
+
+   Run the commands below from your profile repository's folder.
+   `node ../lynceus/bin/lynceus.mjs` is what the tables on this page shorten to
+   `lynceus`.
+3. **Set up.** Pick your bots in the Builder UI, then download `lynceus.json`
+   into your profile repository's folder:
+
+   ```sh
+   node ../lynceus/bin/lynceus.mjs init
+   ```
+
 4. **Build.** Write the SVGs and print the Markdown to paste into your profile
    README:
 
    ```sh
-   lynceus build --config ./lynceus.json --out-dir ./agent-activity
+   node ../lynceus/bin/lynceus.mjs build --config ./lynceus.json --out-dir ./agent-activity
    ```
 
 5. **Keep it fresh.** Generate a refresh script for your platform:
 
    ```sh
    # Windows Task Scheduler (.ps1 saved outside your git repo)
-   lynceus schedule --config ./lynceus.json --target task-scheduler --task-name LynceusProfileRefresh
+   node ../lynceus/bin/lynceus.mjs schedule --config ./lynceus.json --target task-scheduler --task-name LynceusProfileRefresh
 
    # POSIX cron (.sh saved outside your git repo with chmod 600)
-   lynceus schedule --config ./lynceus.json --target cron
+   node ../lynceus/bin/lynceus.mjs schedule --config ./lynceus.json --target cron
 
    # GitHub Actions workflow (.github/workflows/lynceus.yml — always --public-only)
-   lynceus schedule --config ./lynceus.json --target actions --tool-ref <40-hex-commit-sha>
-   # Or post-publish with an unscoped package pin:
-   lynceus schedule --config ./lynceus.json --target actions --package-pin lynceus@0.1.0
+   node ../lynceus/bin/lynceus.mjs schedule --config ./lynceus.json --target actions --tool-ref $(git -C ../lynceus rev-parse HEAD)
    ```
 
 > **Private activity cannot be taken back once pushed.** Lynceus counts public
@@ -160,26 +171,26 @@ Safety rules enforced by the CLI:
 ephemeral port if `4173` is busy:
 
 ```sh
-lynceus init
+node ../lynceus/bin/lynceus.mjs init
 # Or specify config, port, or headless mode:
-lynceus init --config ./lynceus.json --port 4173 --no-open
+node ../lynceus/bin/lynceus.mjs init --config ./lynceus.json --port 4173 --no-open
 ```
 
 Collect and render as two steps:
 
 ```sh
 # 1. Collect anonymous daily counts into ./counts.json
-lynceus collect --config ./lynceus.json --out ./counts.json
+node ../lynceus/bin/lynceus.mjs collect --config ./lynceus.json --out ./counts.json
 
 # 2. Render Light/Dark SVGs from ./counts.json and print <picture> Markdown
-lynceus render --counts ./counts.json --config ./lynceus.json --out-dir ./agent-activity
+node ../lynceus/bin/lynceus.mjs render --counts ./counts.json --config ./lynceus.json --out-dir ./agent-activity
 ```
 
 `render` also works without `lynceus.json` when you supply the layout and owner
 flags:
 
 ```sh
-lynceus render --counts ./counts.json --owner your-username --scope-type user \
+node ../lynceus/bin/lynceus.mjs render --counts ./counts.json --owner your-username --scope-type user \
   --layout separate --detail breakdown --mark-style squares --label-mode friendly \
   --branch generated --subpath agent-activity --markdown-base raw --out-dir ./agent-activity
 ```
@@ -247,7 +258,7 @@ lynceus render --counts ./counts.json --owner your-username --scope-type user \
 | `lynceus collect` | `[--config <path>]` `[--out <counts.json>]` `[--include-private]` `[--public-only]` `[--date <YYYY-MM-DD>]` `[--quiet]` |
 | `lynceus render` | `[--counts <counts.json>]` `[--config <path>]` `[--out-dir <dir>]` `[--owner <slug>]` `[--scope-type <user\|org>]` `[--layout <unified\|separate>]` `[--detail <breakdown\|minimal>]` `[--mark-style <squares\|magnitude>]` `[--label-mode <friendly\|raw>]` `[--branch <name>]` `[--subpath <path>]` `[--markdown-base <raw\|relative>]` `[--quiet]` |
 | `lynceus build` | `[--config <path>]` `[--out-dir <dir>]` `[--counts-out <path>]` `[--include-private]` `[--public-only]` `[--date <YYYY-MM-DD>]` `[--quiet]` |
-| `lynceus schedule` | `[--config <path>]` `[--out-dir <dir>]` `[--script-path <path>]` `[--target <task-scheduler\|cron\|actions>]` `[--repo-dir <path>]` `[--owner <slug>]` `[--branch <name>]` `[--subpath <path>]` `[--include-private]` `[--public-only]` `[--tool-ref <40-hex-sha>]` `[--package-pin <spec>]` `[--git-name <name>]` `[--git-email <email>]` `[--task-name <name>]` |
+| `lynceus schedule` | `[--config <path>]` `[--out-dir <dir>]` `[--script-path <path>]` `[--target <task-scheduler\|cron\|actions>]` `[--repo-dir <path>]` `[--owner <slug>]` `[--branch <name>]` `[--subpath <path>]` `[--include-private]` `[--public-only]` `[--tool-ref <40-hex-sha>]` `[--git-name <name>]` `[--git-email <email>]` `[--task-name <name>]` |
 
 **Defaults:** `--config ./lynceus.json`, `collect --out ./counts.json`,
 `render --counts ./counts.json`, `--out-dir ./agent-activity`, `init --port 4173`,

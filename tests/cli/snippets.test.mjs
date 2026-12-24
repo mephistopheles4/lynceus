@@ -327,20 +327,13 @@ test('strict character, metacharacter, leading-dash, trailing-backslash, and cro
   }
   assert.throws(() => generateScheduleSnippet(basePosixOpts({ gitEmail: 'a%b@example.com' })), ValidationError);
 
-  // Branch, subpath, packagePin, toolRef, conflict validations
+  // Branch, subpath, scriptPath and includePrivate validations
   for (const badBranch of ['main', 'master', 'HEAD', 'refs/heads/gen', 'heads/gen', 'tags/v1', 'remotes/origin/gen']) {
     assert.throws(() => generateScheduleSnippet(baseWinOpts({ branch: badBranch })), ValidationError);
   }
   for (const badSub of ['../x', 'a/.git', 'a/.']) {
     assert.throws(() => generateScheduleSnippet(baseWinOpts({ subpath: badSub })), ValidationError);
   }
-  for (const badPin of ['@scope/lynceus@0.1.0', 'other-pkg@0.1.0', 'lynceus@latest', 'lynceus']) {
-    assert.throws(() => generateScheduleSnippet(baseActionsOpts({ toolRef: undefined, packagePin: badPin })), ValidationError);
-  }
-  assert.throws(
-    () => generateScheduleSnippet(baseActionsOpts({ toolRef: SHA_A, packagePin: 'lynceus@0.1.0' })),
-    ValidationError
-  );
   assert.throws(
     () => generateScheduleSnippet(baseActionsOpts({ scriptPath: 's.sh' })),
     ValidationError
@@ -352,7 +345,7 @@ test('strict character, metacharacter, leading-dash, trailing-backslash, and cro
 });
 
 test('actions YAML pre-publish gating, defaultToolRef seam, relative path rules, and security invariants', () => {
-  // Pre-publish: defaultToolRef === null without toolRef/packagePin fails
+  // Pre-publish: defaultToolRef === null without toolRef fails
   assert.throws(
     () => generateScheduleSnippet({ target: 'actions', owner: 'octo' }),
     ValidationError
@@ -384,16 +377,6 @@ test('actions YAML pre-publish gating, defaultToolRef seam, relative path rules,
   const runSection = yml.snippet.split('run: |')[1];
   assert.ok(runSection && !runSection.includes('${{'));
 
-  // packagePin post-publish mode
-  const pkgYml = generateScheduleSnippet({
-    target: 'actions',
-    owner: 'octo',
-    packagePin: 'lynceus@0.1.0'
-  });
-  assert.ok(pkgYml.snippet.includes("LYNCEUS_PACKAGE_PIN: 'lynceus@0.1.0'"));
-  assert.ok(pkgYml.snippet.includes('npm install -g -- "$LYNCEUS_PACKAGE_PIN" --ignore-scripts'));
-  assert.ok(!pkgYml.snippet.includes('.lynceus-tool'));
-
   // Reject dot-segments, .git, leading /, backslashes on actions configPath / outDir
   for (const bad of ['./other.json', '../lynceus.json', '.git/config', 'a/.git/b', '/etc/lynceus.json', 'a\\b.json']) {
     assert.throws(() => generateScheduleSnippet(baseActionsOpts({ configPath: bad })), ValidationError, `cfg ${bad}`);
@@ -404,7 +387,6 @@ test('actions YAML pre-publish gating, defaultToolRef seam, relative path rules,
 test('PowerShell .ps1 quoting, instructions, cleanup isolation, and contract strings (cross-OS)', () => {
   const apostropheRes = generateScheduleSnippet(baseWinOpts({ scriptPath: "D:\\O'Connor\\lynceus-refresh.ps1" }));
   const explicitOutRes = generateScheduleSnippet(baseWinOpts({ outDir: 'D:\\Explicit\\Out', includePrivate: true, subpath: '' }));
-  const pkgRes = generateScheduleSnippet(baseWinOpts({ packagePin: 'lynceus@0.1.0', gitName: 'Lynceus Bot' }));
 
   assert.ok(apostropheRes.snippet.includes("& 'node' 'C:\\Tools\\lynceus\\bin\\lynceus.mjs' 'build'"));
   assert.ok(apostropheRes.snippet.includes('$CleanupOutDir = $true'));
@@ -419,15 +401,13 @@ test('PowerShell .ps1 quoting, instructions, cleanup isolation, and contract str
   assert.ok(explicitOutRes.snippet.includes("'--include-private'"));
   assert.ok(explicitOutRes.snippet.includes("'./*.svg'"));
   assert.match(explicitOutRes.privacyNotice, /--include-private/);
-
-  assert.ok(pkgRes.snippet.includes("& 'lynceus' 'build'"));
 });
 
 test('PowerShell .ps1 real PowerShell AST parse', { skip: !isWin }, () => {
   const variants = [
     generateScheduleSnippet(baseWinOpts({ scriptPath: "D:\\O'Connor\\lynceus-refresh.ps1" })),
     generateScheduleSnippet(baseWinOpts({ outDir: 'D:\\Explicit\\Out', includePrivate: true, subpath: '' })),
-    generateScheduleSnippet(baseWinOpts({ packagePin: 'lynceus@0.1.0', gitName: 'Lynceus Bot' }))
+    generateScheduleSnippet(baseWinOpts({ gitName: 'Lynceus Bot' }))
   ];
 
   // Verify PowerShell AST parser reports 0 syntax errors on every variant
