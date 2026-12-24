@@ -34,7 +34,8 @@ its comment; `zizmor` catches comment/SHA drift online via
 
 Because `lynceus` has zero npm dependencies (`dependencies: {}`,
 `devDependencies: {}`) and refuses lockfiles, Dependabot configures no npm
-ecosystem entries.
+ecosystem entries. The type checker in `gates/` is pinned to exact versions, with
+a lockfile, and updated by hand.
 
 ## zizmor: GitHub Actions audit
 
@@ -62,11 +63,11 @@ ecosystem entries.
 
 ## What is deliberately not installed
 
-- **Third-party linters or test frameworks:** `npm run check` (`scripts/check.mjs`)
+- **Third-party linters or test frameworks:** `npm run check` (`scripts/check.mts`)
   enforces zero dependencies, import hygiene, fenced Markdown language tags,
   `node --check`, `node --test`, and static Pages leak verification using Node
   built-ins only.
-- **Static build leak gate (`scripts/build-pages.mjs`):** Before uploading
-  `dist-pages/` to GitHub Pages, `build-pages.mjs` verifies a closed 9-asset
+- **Static build leak gate (`scripts/build-pages.mts`):** Before uploading
+  `dist-pages/` to GitHub Pages, `build-pages.mts` verifies a closed 9-asset
   allowlist and rejects loopback URLs, API origins, token prefixes, workstation
   paths, and third-party font URLs.

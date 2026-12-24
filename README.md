@@ -278,10 +278,10 @@ node ../lynceus/bin/lynceus.mjs render --counts ./counts.json --owner your-usern
 
 ```sh
 npm run check        # Verify zero-deps/hygiene contract, lint, tests, and Pages bundle
-npm run lint         # Syntax-check all .mjs and .js files
+npm run lint         # Syntax-check all .mts, .mjs and .js files
 npm test             # Run the Node test suite (node --test)
 npm run build:pages  # Build static Lynceus demo bundle into dist-pages/
-node scripts/brand.mjs  # Regenerate the README art in docs/brand/
+node scripts/brand.mts  # Regenerate the README art in docs/brand/
 ```
 
 ## Contributing & Security

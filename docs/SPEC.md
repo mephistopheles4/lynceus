@@ -38,9 +38,9 @@ GitHub does not render contribution graphs for GitHub Apps or `[bot]` accounts, 
 
 | Module id | Responsibility | Depends on |
 | -- | -- | -- |
-| `collector` | Token resolution (`GITHUB_TOKEN` / `GH_TOKEN` / `PATH`-safe `gh`), `normalizeConfig()` closed `lynceus.json` validation (`src/collector/config.mjs`), `discoverBots`, `validateBotSlug`, GraphQL + REST `/search/commits` collector with `$after` + `node(id)` pagination & date bisection, strict `counts.json` privacy gate & `redactSecrets()` | — |
+| `collector` | Token resolution (`GITHUB_TOKEN` / `GH_TOKEN` / `PATH`-safe `gh`), `normalizeConfig()` closed `lynceus.json` validation (`src/collector/config.mts`), `discoverBots`, `validateBotSlug`, GraphQL + REST `/search/commits` collector with `$after` + `node(id)` pagination & date bisection, strict `counts.json` privacy gate & `redactSecrets()` | — |
 | `renderer` | Browser-and-Node-shared ESM modules (`src/renderer/*.mjs`, zero `node:*` imports): palettes, zero-JS GitHub Light/Dark SVG generator, `<picture>` Markdown emitter (user & `org/.github`), XML/camo sanitizer | — |
-| `cli` | `lynceus` CLI (`init`, `collect`, `render`, `build`, `schedule`), `lynceus.json` & `counts.json` bounded reads, trusted-anchor segment-checked atomic `fs-safe.mjs`, Task Scheduler/cron/Actions snippet generators | `collector`, `renderer` |
+| `cli` | `lynceus` CLI (`init`, `collect`, `render`, `build`, `schedule`), `lynceus.json` & `counts.json` bounded reads, trusted-anchor segment-checked atomic `fs-safe.mts`, Task Scheduler/cron/Actions snippet generators | `collector`, `renderer` |
 | `builder-ui` | Unified **Lynceus** UI: `127.0.0.1` read-only HTTP server (global `Host` guard, exact `GET` + all-`POST` `/api/*`, zero disk writes) + static `dist-pages/` demo bundle sharing `src/renderer/*.mjs` | `collector`, `renderer`, `cli` |
 | `profile-integration` | Wiring `mephistopheles4/mephistopheles4` (`separate`, `52w`, `breakdown`, `squares`, `friendly`, SVGs-only single replaced orphan `generated` commit, Task Scheduler daily job `LynceusProfileRefresh`, README `<picture>` embeds) | `cli` |
 
@@ -54,10 +54,10 @@ GitHub does not render contribution graphs for GitHub Apps or `[bot]` accounts, 
   * `"files": ["bin/", "src/", "scripts/", "README.md", "LICENSE"]`
   * `"engines": { "node": ">=24.0.0" }`
   * `"dependencies": {}`, `"devDependencies": {}`
-  * `"scripts": { "lint": "node scripts/lint.mjs", "test": "node scripts/test.mjs", "build:pages": "node scripts/build-pages.mjs" }`
-* `scripts/lint.mjs`: recursively walks `bin/`, `src/`, `scripts/`, and `tests/`, collecting every `.mjs` and `.js` file and running `execFileSync(process.execPath, ['--check', file], { stdio: 'inherit' })` per file; exits non-zero on first syntax error (works identically on Windows PowerShell/cmd, macOS, Linux).
-* `scripts/test.mjs`: recursively discovers `tests/**/*.test.mjs` inside Node and invokes `node --test` on the resolved list (accepting optional `<filter>` path/pattern args).
-* Startup guard & off-CWD asset resolution: `bin/lynceus.mjs` checks `Number(process.versions.node.split('.')[0]) >= 24` upfront (before dynamically importing `../src/cli/commands.mjs` via `await import(...)`) so Node `<24` prints a clear single-line Node 24+ requirement and exits `2` without hitting static-import parse failures. `bin/lynceus.mjs` and `src/builder-ui/server.mjs` resolve UI and renderer files strictly via `import.meta.url`, never `process.cwd()`, so global/local invocations work from any directory.
+  * `"scripts": { "lint": "node scripts/lint.mts", "test": "node scripts/test.mts", "build:pages": "node scripts/build-pages.mts" }`
+* `scripts/lint.mts`: recursively walks `bin/`, `src/`, `scripts/`, and `tests/`, collecting every `.mts`, `.mjs` and `.js` file and running `node --check` per file (an `.mts` file goes through Node's own `stripTypeScriptTypes` first, because `--check` refuses types); exits non-zero on first syntax error (works identically on Windows PowerShell/cmd, macOS, Linux).
+* `scripts/test.mts`: recursively discovers `tests/**/*.test.mts` inside Node and invokes `node --test` on the resolved list (accepting optional `<filter>` path/pattern args).
+* Startup guard & off-CWD asset resolution: `bin/lynceus.mjs` checks `Number(process.versions.node.split('.')[0]) >= 24` upfront (before dynamically importing `../src/cli/commands.mts` via `await import(...)`) so Node `<24` prints a clear single-line Node 24+ requirement and exits `2` without hitting static-import parse failures. `bin/lynceus.mjs` and `src/builder-ui/server.mts` resolve UI and renderer files strictly via `import.meta.url`, never `process.cwd()`, so a checkout works from any directory. Node refuses TypeScript inside `node_modules`, so an npm package would need a build step first.
 * Universal `README.md` user-quickstart & caveat checklist: `README.md` (included in `package.json` `"files"`) documents runtime prerequisites (Node `>= 24`, `GITHUB_TOKEN`/`GH_TOKEN` or `gh auth login`), quickstart commands (`lynceus init`, `collect`, `render`, `build`, `schedule`), and the public-history warning for `--include-private`.
 
 ### Repository Layout (`mephistopheles4/lynceus`)
@@ -67,36 +67,37 @@ bin/
   lynceus.mjs                 # Executable CLI entrypoint (#!/usr/bin/env node, Node >=24 guard before dynamic import)
 src/
   collector/
-    auth.mjs                  # Canonical resolveToken() & PATH-only win32 gh resolution
-    config.mjs                # Dependency-free normalizeConfig() & closed lynceus.json schema validation
-    discover.mjs              # GraphQL Bot actor scan & GET /users/<slug> validation
-    github-client.mjs         # Fetch wrapper, pacing, Retry-After/backoff, X-GitHub-SSO/body scrub
-    collect.mjs               # Hybrid GraphQL ($after + node() pagination) + REST collector
-    privacy-gate.mjs          # assertStrictCountsOnly(), assertValidDiscoverResult(), redactSecrets()
+    auth.mts                  # Canonical resolveToken() & PATH-only win32 gh resolution
+    config.mts                # Dependency-free normalizeConfig() & closed lynceus.json schema validation
+    discover.mts              # GraphQL Bot actor scan & GET /users/<slug> validation
+    github-client.mts         # Fetch wrapper, pacing, Retry-After/backoff, X-GitHub-SSO/body scrub
+    collect.mts               # Hybrid GraphQL ($after + node() pagination) + REST collector
+    privacy-gate.mts          # assertStrictCountsOnly(), assertValidDiscoverResult(), redactSecrets()
   renderer/                   # Pure browser/Node ESM (ZERO node:* imports; shared by UI & dist-pages)
     palettes.mjs              # Isolated GitHub Light/Dark palettes & all 6 COLOR_RAMPS hex tables
     sanitize.mjs              # stripControlChars, escapeXml (&apos;), root-xmlns & prefix assertCamoSafeSvg()
     svg.mjs                   # Unified & Separate zero-JS SVG generation
     markdown.mjs              # <picture> README snippet builder (user & org/.github, escaped attrs)
   cli/
-    args.mjs                  # Subcommand/flag parser (--help, --version, conflict & range checks)
-    config.mjs                # Thin CLI wrapper loading lynceus.json via fs-safe & re-exporting collector/config.mjs
-    fs-safe.mjs               # Trusted-anchor segment lstat, readBoundedJsonFile, O_EXCL atomic writes
-    snippets.mjs              # & 'node' Task Scheduler (.ps1), %-safe POSIX cron (.sh), SHA-pinned Actions YAML
-    commands.mjs              # init / collect / render / build / schedule orchestrators
+    args.mts                  # Subcommand/flag parser (--help, --version, conflict & range checks)
+    config.mts                # Thin CLI wrapper loading lynceus.json via fs-safe & re-exporting collector/config.mts
+    fs-safe.mts               # Trusted-anchor segment lstat, readBoundedJsonFile, O_EXCL atomic writes
+    snippets.mts              # & 'node' Task Scheduler (.ps1), %-safe POSIX cron (.sh), SHA-pinned Actions YAML
+    commands.mts              # init / collect / render / build / schedule orchestrators
   builder-ui/
-    server.mjs                # Read-only 127.0.0.1 HTTP server (global Host guard, 405 methods, POST /api/*)
-    security.mjs              # Host, Origin, Sec-Fetch-Site, Bearer SHA-256, CSP, no-store, MIME headers
+    server.mts                # Read-only 127.0.0.1 HTTP server (global Host guard, 405 methods, POST /api/*)
+    security.mts              # Host, Origin, Sec-Fetch-Site, Bearer SHA-256, CSP, no-store, MIME headers
     public/
       index.html              # Lynceus Builder UI shell (relative ./ URLs, ./favicon.ico, <!-- LYNCEUS_BOOTSTRAP -->)
       favicon.ico             # Static favicon asset served identically by localhost & dist-pages/
       styles.css              # Lynceus instrument chrome + isolated 838px README specimen
       app.js                  # Pure DOM UI (zero innerHTML, blob: SVGs, bootstrap handoff, warnings/privacyNotice)
       demo-data.js            # Strict counts.json v1 synthetic 52w & 26w presets (scope.mode: "public")
+gates/                        # The type checker's own package.json & lockfile, used only by the type check
 scripts/
-  lint.mjs                    # Cross-OS recursive node --check runner across .mjs and .js files
-  test.mjs                    # Cross-OS recursive node --test discovery runner
-  build-pages.mjs             # Copies public/* + src/renderer/*.mjs -> dist-pages/ & scans for leaks
+  lint.mts                    # Cross-OS recursive node --check runner across .mts, .mjs and .js
+  test.mts                    # Cross-OS recursive node --test discovery runner
+  build-pages.mts             # Copies public/* + src/renderer/*.mjs -> dist-pages/ & scans for leaks
 tests/
   collector/                  # Discovery, $after/node() pagination, bisection, 403 SSO, canary tests
   renderer/                   # Snapshot determinism, label/subpath/apos escaping, root xmlns & prefix fuzz
@@ -236,7 +237,7 @@ Invariants validated strictly by `assertStrictCountsOnly()`:
 
 ## S4. Module `collector`
 
-### Token Resolution (`src/collector/auth.mjs`)
+### Token Resolution (`src/collector/auth.mts`)
 
 * Canonical `resolveToken({ env = process.env, execFileSyncFn = execFileSync } = {})` used exclusively by `cli` and `builder-ui` (exported along with `resolveSafeExecutable(names, env)` reused by `S6` POSIX/macOS browser launch):
   1. Check `env.GITHUB_TOKEN`, then `env.GH_TOKEN` (trimmed). Reject with `AuthError` (`exit 3`) if a non-empty env value contains `\r`, `\n`, or ASCII control chars. Return `{ token, sourceLabel: 'env' }`.
@@ -244,7 +245,7 @@ Invariants validated strictly by `assertStrictCountsOnly()`:
   3. Execute `execFileSyncFn(resolvedGhPath, ['auth', 'token'], { shell: false, cwd: os.tmpdir(), stdio: ['ignore', 'pipe', 'pipe'], timeout: 5000, encoding: 'utf8' })`.
   4. On non-zero exit/timeout, catch error, discard/delete `.stdout`, `.stderr`, and `.output` properties immediately, and return `null` (so missing auth returns clean `AUTH_REQUIRED` without leaking subprocess buffers). Validate trimmed stdout contains no `\r`/`\n`/control chars, and return `{ token, sourceLabel: 'gh' }`.
 
-### Transport, Headers, Rate Limits & Error Scrubbing (`src/collector/github-client.mjs` & `privacy-gate.mjs`)
+### Transport, Headers, Rate Limits & Error Scrubbing (`src/collector/github-client.mts` & `privacy-gate.mts`)
 
 * Every outgoing request targets strictly:
   * `https://api.github.com/graphql`
@@ -264,10 +265,10 @@ Invariants validated strictly by `assertStrictCountsOnly()`:
     * Else if HTTP `403` and `res.headers.has('x-github-sso')`: **fail immediately (**`0` **retries)** with `ApiError` (`AUTH_FORBIDDEN`, `exit 4`) without reading or copying the `X-GitHub-SSO` header value (which contains org SSO slugs/URLs).
     * Else (`403` without `X-GitHub-SSO` / reset headers, `429`, `502`, `503`): bounded backoff `[2000, 4000, 8000]` ms across max `3` retries; on retry exhaustion, throw `ApiError` (`API_FORBIDDEN` for `403`, else `API_ERROR`, `exit 4`).
   * **Strict No-Leak Error Rule +** `redactSecrets(text, activeToken)`**:**
-    * `github-client.mjs` MUST NOT read or embed raw `4xx`/`5xx` HTTP response bodies, raw `X-GitHub-SSO` header values, GraphQL `errors[].message` / `errors[].path`, or `undici` internal `err.cause` into thrown `Error` objects. Record ONLY HTTP status code, typed reason code (`AUTH_REQUIRED`, `API_RATE_LIMIT`, `AUTH_FORBIDDEN`, `API_FORBIDDEN`, `API_NOT_FOUND`, `API_TIMEOUT`, `API_ERROR`), and retry metadata.
+    * `github-client.mts` MUST NOT read or embed raw `4xx`/`5xx` HTTP response bodies, raw `X-GitHub-SSO` header values, GraphQL `errors[].message` / `errors[].path`, or `undici` internal `err.cause` into thrown `Error` objects. Record ONLY HTTP status code, typed reason code (`AUTH_REQUIRED`, `API_RATE_LIMIT`, `AUTH_FORBIDDEN`, `API_FORBIDDEN`, `API_NOT_FOUND`, `API_TIMEOUT`, `API_ERROR`), and retry metadata.
     * Central `redactSecrets(text, activeToken)` replaces `activeToken` (if length `>= 6`), `Bearer <non-space>`, and known GitHub token prefixes (`gh[pousr]_[A-Za-z0-9_]+`, `github_pat_[A-Za-z0-9_]+`) with `[REDACTED]` before any CLI stderr or HTTP response write.
 
-### Boundary Input Validation & Discovery (`src/collector/discover.mjs`)
+### Boundary Input Validation & Discovery (`src/collector/discover.mts`)
 
 * Entrypoints `discoverBots` and `validateBotSlug` validate `owner` regex (`S3`), `scopeType` (`"user" | "org"`, throwing `ValidationError` on invalid input — no silent `"user:"` fallback), strict boolean `typeof includePrivate === 'boolean'` (`ValidationError` on non-boolean; strictly `includePrivate === true` omits `is:public`), `windowWeeks` (`26|52`), `limit` (`1..50`), and `botSlug` regex (`S3`).
 * `discoverBots({ owner, scopeType, includePrivate = false, windowWeeks = 52, endDate, limit = 20 })`:
@@ -300,9 +301,9 @@ Invariants validated strictly by `assertStrictCountsOnly()`:
   * Validates `slug` against `S3` `botSlug` regex first (`{ valid: false, slug }` if malformed — never makes a network call on invalid strings).
   * Calls `GET https://api.github.com/users/${encodeURIComponent(slug)}`: `404` → `{ valid: false, slug }`; `200` → `{ valid: data?.type === 'Bot', slug: typeof data?.login === 'string' && botSlugRe.test(data.login) ? data.login : slug }`; `401` → throws `AuthError`. (UI input helper appends `[bot]` before validation if user types a bare slug without brackets.)
 
-### Hybrid Collection & Completeness (`src/collector/collect.mjs`)
+### Hybrid Collection & Completeness (`src/collector/collect.mts`)
 
-* Validates `config` via `normalizeConfig()` (`src/collector/config.mjs`, zero `src/cli/` imports) at entry (`typeof config.includePrivate === 'boolean'` checked strictly; `--include-private` override requires boolean); computes UTC Sunday-aligned `[startDate, endDate]`.
+* Validates `config` via `normalizeConfig()` (`src/collector/config.mts`, zero `src/cli/` imports) at entry (`typeof config.includePrivate === 'boolean'` checked strictly; `--include-private` override requires boolean); computes UTC Sunday-aligned `[startDate, endDate]`.
 * Returns `{ counts, warnings }` (running `assertStrictCountsOnly(counts)` before returning; `warnings` is a clean array of `{ code, agent, metric, detail }` using zero repo names, titles, URLs, or node IDs).
 * Checks `X-OAuth-Scopes` header (when returned) on `includePrivate === true` runs; if header is present and omits `repo`, emits `{ code: 'SCOPE_CAVEAT', detail: 'Token may lack repo scope; fine-grained PATs omit scope headers' }` **at most once per** `collectActivity` **call** (deduplicated across paginated/multi-agent requests).
 * **Metric Queries** (`scope = "${config.scopeType}:${config.owner}"`, `pub = includePrivate === true ? '' : ' is:public'`, `base = slug.replace(/\[bot\]$/i, '').toLowerCase()`; skip any metric whose boolean flag in `config.metrics` is `false`):
@@ -417,13 +418,13 @@ Rules:
   * `win32`: resolves `rundll32.exe` strictly via `path.join(systemRoot, 'System32', 'rundll32.exe')` after verifying `process.env.SystemRoot` is non-empty, `path.isAbsolute(systemRoot)`, and `statSync(candidate).isFile()`; spawns `[ 'url.dll,FileProtocolHandler', url ]`.
   * `darwin` / `linux`: resolves `open` / `xdg-open` strictly via `resolveSafeExecutable()` (`S4`, non-empty absolute `PATH` segments only, verifying file + execute bit).
   * Spawns with `{ shell: false, cwd: os.tmpdir(), stdio: 'ignore' }`. Missing binary or spawn error logs the localhost URL to terminal and keeps the server running cleanly (`exit 0` normal startup).
-* `lynceus init --config <path>`**:** Validates `lynceus.json` via `readBoundedJsonFile` + `config.mjs` at startup, enforces the auto-load `includePrivate: false` reset rule above, and serves it strictly through authenticated `POST /api/config` (never HTML-interpolated).
+* `lynceus init --config <path>`**:** Validates `lynceus.json` via `readBoundedJsonFile` + `config.mts` at startup, enforces the auto-load `includePrivate: false` reset rule above, and serves it strictly through authenticated `POST /api/config` (never HTML-interpolated).
 
 ### Exit Codes
 
 * `0`: Success · `2`: Usage / config / flag / validation / private-gate error · `3`: Auth missing or rejected · `4`: GitHub API / timeout / rate-limit error · `5`: Filesystem / path-confinement / symlink / port-bind error.
 
-### Filesystem Confinement & Atomic Writes (`src/cli/fs-safe.mjs`)
+### Filesystem Confinement & Atomic Writes (`src/cli/fs-safe.mts`)
 
 * **Trusted Anchor Rule (**`resolveTrustedAnchor`**):** When checking `targetPath = path.resolve(p)`:
   1. If `targetPath` is lexically inside `process.cwd()`, start component walk from `anchorReal = realpathSync(process.cwd())`.
@@ -441,7 +442,7 @@ Rules:
   3. `readBoundedJsonFile(filePath, maxBytes)` (`exit 5` FS/symlink, `exit 2` oversize/invalid JSON):
      * Enforces trusted-anchor `lstatSync` symlink rejection on ancestors AND target (`!stat.isFile()` rejected `exit 5`), verifies `stat.size <= maxBytes` (`65_536` for `lynceus.json`, `1_048_576` for `counts.json`), reads UTF-8, and catches `JSON.parse` errors to throw an opaque `ValidationError` containing **zero raw file content excerpts**.
 
-### Safe Refresh Snippets (`src/cli/snippets.mjs`)
+### Safe Refresh Snippets (`src/cli/snippets.mts`)
 
 Reused by `lynceus schedule` and `builder-ui`'s `Schedule` tab (`POST /api/schedule`):
 
@@ -475,7 +476,7 @@ Adheres strictly to **Lynceus** visual specification (`DESIGN.md`):
 * Observatory shell (`#0A1021` Night Sky, `#111B33` Indigo Plate, `#090E1C` Deep Well, `#B9381D` Star Amber CTAs, `#E8A878` Glow Amber, `#4ADE80` Ephemeris Green, `#FCA5A5` Alert Coral) with isolated `838px` GitHub Light/Dark README preview specimen.
 * **Zero** `innerHTML` **& Zero inline** `style=`**:** Uses `document.createElement` + `textContent`; renders SVGs via `URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }))` inside `<img src="blob:...">`; renders non-fatal scrubbed `warnings` from `POST /api/preview`, fatal `POST /api/*` error banners (scoped so `POST /api/preview` / `POST /api/discover` errors clear stale SVG previews while `POST /api/schedule` errors clear ONLY stale schedule output, keeping valid Workbench SVG previews intact), and any non-empty `privacyNotice` in the `Schedule` tab strictly via `textContent`.
 * **Relative paths, favicon & leak-free shared copy:** `public/index.html` links `./styles.css`, `./app.js`, static `./favicon.ico` (`S2`), `./demo-data.js`, and imports `./renderer/*.mjs` via relative `./` URLs so `dist-pages/` runs identically under GitHub Pages `/<repo>/` subpaths with zero `404`s. Shared `public/*` text avoids banned static-scan strings (`127.0.0.1`, `api.github.com`, `GITHUB_TOKEN`).
-* **One-time Bootstrap Handoff (**`server.mjs` **->** `app.js`**):** `public/index.html` contains only a static comment marker `<!-- LYNCEUS_BOOTSTRAP -->` before `<script type="module" src="./app.js"></script>`. Localhost `GET /` replaces `<!-- LYNCEUS_BOOTSTRAP -->` in RAM with `<script nonce="<perRequest16B>">window.__LYNCEUS_BOOTSTRAP__={token:<json>,mode:"local"};document.currentScript.remove();</script>`, and `app.js` captures & immediately deletes `window.__LYNCEUS_BOOTSTRAP__` into module closure. Static `dist-pages/index.html` keeps the HTML comment intact (`window.__LYNCEUS_BOOTSTRAP__ === undefined`), booting purely in Pages `SYNTHETIC DEMO DATA` mode with **zero** HTTP `/api/*` calls (showing static CLI guidance for `lynceus schedule` in the `Schedule` tab).
+* **One-time Bootstrap Handoff (**`server.mts` **->** `app.js`**):** `public/index.html` contains only a static comment marker `<!-- LYNCEUS_BOOTSTRAP -->` before `<script type="module" src="./app.js"></script>`. Localhost `GET /` replaces `<!-- LYNCEUS_BOOTSTRAP -->` in RAM with `<script nonce="<perRequest16B>">window.__LYNCEUS_BOOTSTRAP__={token:<json>,mode:"local"};document.currentScript.remove();</script>`, and `app.js` captures & immediately deletes `window.__LYNCEUS_BOOTSTRAP__` into module closure. Static `dist-pages/index.html` keeps the HTML comment intact (`window.__LYNCEUS_BOOTSTRAP__ === undefined`), booting purely in Pages `SYNTHETIC DEMO DATA` mode with **zero** HTTP `/api/*` calls (showing static CLI guidance for `lynceus schedule` in the `Schedule` tab).
 * **Single-page unified layout:**
   * Top bar: Wordmark + switcher (`Configure` | `Workbench`) + privacy seal (`COUNTS ONLY · 0 REPO NAMES · 0 TITLES`) + permanent `SYNTHETIC DEMO DATA` pill in Pages mode.
   * `Configure` **view:** Owner & user/org selector, Bot discovery roster + validated `[bot]` add form, Labels & 6 Color Ramp swatches, Metric toggles, **Opt-in Private Counts** toggle carrying *"Daily total counts pushed to a public repo stay visible in public git history"*, `branch`/`subpath`/`markdownBase` inputs.
@@ -483,7 +484,7 @@ Adheres strictly to **Lynceus** visual specification (`DESIGN.md`):
   * `Schedule` **tab edge states:** When `agents.length === 0`, renders inline guidance prompting the user to add at least `1` agent before generating a schedule instead of calling `POST /api/schedule`; exposes optional `scriptPath` (local targets), `toolRef` (40-hex SHA, for `actions`), and shows clear inline pre-publish guidance when `DEFAULT_TOOL_REF === null` and private-mode guidance when `includePrivate: true`. In live mode with `>= 1` agent, renders a `Download script` (`Blob`) button for `filename` alongside `snippet`, `scriptPath`, `instructions` (`chmod 600` / user-private non-repo folder), and any non-empty `privacyNotice` in a `textContent` banner.
 * **Decoupled render cache (**`52w` **/** `26w` **reconciled):** Browser caches `counts` keyed by `(owner, scopeType, includePrivate, windowWeeks, metrics, agents)` and calls `src/renderer/*.mjs` directly in-browser for instant (`< 25 ms`) re-renders ONLY on visual options `(layout, detail, markStyle, labelMode, ramp, theme)`. Toggling `52w` ↔ `26w` fetches `POST /api/preview` in live mode and swaps pre-built `52w`/`26w` `demo-data.js` counts presets in synthetic/Pages mode **while preserving** the user's current `Configure` edits (`owner`, `scopeType`, agent labels/ramps, `metrics`, `layout`, `detail`, `markStyle`, `labelMode`). Zero `localStorage`/`sessionStorage` in localhost mode.
 
-### Localhost Read-Only HTTP Server (`server.mjs` & `security.mjs`)
+### Localhost Read-Only HTTP Server (`server.mts` & `security.mts`)
 
 * Listens strictly on `127.0.0.1` (`server.listen(port, '127.0.0.1')`). Zero disk-write endpoints.
 * **Pre-route Guards (EVERY incoming HTTP request before static or API dispatch):**
@@ -508,14 +509,14 @@ Adheres strictly to **Lynceus** visual specification (`DESIGN.md`):
   * `POST /api/discover` body `{ owner, scopeType, includePrivate }` (requires `typeof includePrivate === 'boolean'`) → `{ agents: [{ slug, eventEstimate }] }`.
   * `POST /api/validate-bot` body `{ slug }` → `{ valid, slug }` (`200`).
   * `POST /api/preview` body `{ config, live }` (requires `typeof live === 'boolean'`) → `{ counts, svgs: [{ filename, theme, svg }], markdownSnippet, isSynthetic, warnings }`. Supports `0`-agent empty config preview cleanly (`allowEmpty: true` on synthetic preview; live mode requires `1..12` agents).
-  * `POST /api/schedule` body `{ target, config, outDir?, repoDir?, scriptPath?, owner?, branch?, subpath?, toolRef?, gitName?, gitEmail?, taskName? }` → validates `1..12` agents (`400` if empty), rejects `scriptPath` when `target === "actions"` (`400`), rejects `target === "actions"` when `config.includePrivate === true` or when pre-publish `toolRef` & `DEFAULT_TOOL_REF` are unset (`400`), and returns `{ snippet, filename, scriptPath, instructions, privacyNotice }` via `snippets.mjs`.
+  * `POST /api/schedule` body `{ target, config, outDir?, repoDir?, scriptPath?, owner?, branch?, subpath?, toolRef?, gitName?, gitEmail?, taskName? }` → validates `1..12` agents (`400` if empty), rejects `scriptPath` when `target === "actions"` (`400`), rejects `target === "actions"` when `config.includePrivate === true` or when pre-publish `toolRef` & `DEFAULT_TOOL_REF` are unset (`400`), and returns `{ snippet, filename, scriptPath, instructions, privacyNotice }` via `snippets.mts`.
   * All HTTP error responses return strictly `{ error: <safeCode>, message: <fixedSafeString> }` (zero `err.stack`, local paths, tokens, or GitHub error bodies).
 
-### Static GitHub Pages Demo Bundle (`scripts/build-pages.mjs`)
+### Static GitHub Pages Demo Bundle (`scripts/build-pages.mts`)
 
 * Copies `src/builder-ui/public/*` (including `favicon.ico`) + `src/renderer/*.mjs` to `dist-pages/` (`dist-pages/renderer/*.mjs`).
 * `demo-data.js` exports matched synthetic `52w` and `26w` `counts.json` v1 presets (`scope.mode: "public"`).
-* Self-check at end of `build-pages.mjs` fails non-zero if any emitted file in `dist-pages/` contains `127.0.0.1`, `api.github.com`, `GITHUB_TOKEN`, `lynceus.json` real owner overrides, `counts.json` real data, or local workstation path prefixes.
+* Self-check at end of `build-pages.mts` fails non-zero if any emitted file in `dist-pages/` contains `127.0.0.1`, `api.github.com`, `GITHUB_TOKEN`, `lynceus.json` real owner overrides, `counts.json` real data, or local workstation path prefixes.
 
 ---
 
@@ -535,9 +536,9 @@ Adheres strictly to **Lynceus** visual specification (`DESIGN.md`):
 
 * **Runtime:** Node.js `>= 24.0.0`, ESM, zero npm dependencies.
 * **Commands:**
-  * `npm run lint` → `node scripts/lint.mjs` (syntax-checks every `.mjs` & `.js` across `bin/`, `src/`, `scripts/`, `tests/`)
-  * `npm test` → `node scripts/test.mjs`
-  * `npm run build:pages` → `node scripts/build-pages.mjs`
+  * `npm run lint` → `node scripts/lint.mts` (syntax-checks every `.mts`, `.mjs` & `.js` across `bin/`, `src/`, `scripts/`, `tests/`)
+  * `npm test` → `node scripts/test.mts`
+  * `npm run build:pages` → `node scripts/build-pages.mts`
   * `node bin/lynceus.mjs init --port 4173` → start local Builder UI
 * **Code Style:** Small cohesive functions, shallow nesting, early returns, explicit error classes stripped of secrets and internal stacks.
 
@@ -573,10 +574,10 @@ Adheres strictly to **Lynceus** visual specification (`DESIGN.md`):
 * **C4 (**`collector` **Private-Repo Canary Boundary):** Mocked responses carrying canary private repo names, PR titles, URLs, and `403 X-GitHub-SSO` org slugs result in ZERO canary strings across `counts.json`, rendered SVGs, `warnings`, `err.message`/`err.cause`, and CLI stderr; `assertStrictCountsOnly` validates all keys, dates, enums, and integers strictly.
 * **C5 (**`renderer` **Exact Specimens & Performance):** Identical `counts.json` + options emit byte-identical Light/Dark SVGs for unified & separate, `52w`/`26w`, `breakdown`/`minimal`, `squares`/`magnitude`, `friendly`/`raw`, `0`-agent empty preview returns `""` Markdown safely, matching `S5` palettes (`Object.hasOwn`), `<= 42 KB/band` size target, `<= 50 ms` render time (3 agents/52w), and `markdown.mjs` `user` + `org/.github` `<picture>` URLs.
 * **C6 (**`renderer` **Camo Safety & XML/URL Escaping):** Passes valid root `xmlns="http://www.w3.org/2000/svg"`, valid non-BMP Unicode + apostrophe labels (`"Example's Bot 🚀"` -> `&apos;`), and harmless `"button=1"`; strips BiDi/unpaired surrogates (`!isWellFormed()`); rejects additional `https://`/`http://` URLs, secondary `xmlns:` prefixes, `<s:script>`/`<script>`, `<!DOCTYPE`, `<use>`, `<animateTransform>`, `<animateMotion>`, `<discard>`, `<feImage>`, `href=`, `>`-in-quotes event breakouts (`<rect id=">" onload=...>`), inline `style="fill:\75rl(#x)"`, semicolon-less `&#60`, and attribute breakouts in `subpath`/`alt`/`srcset`.
-* **C7 (**`cli` **Auth, Subcommands, Off-CWD, Browser Fallback & Private Gate):** `resolveToken()` checks `GITHUB_TOKEN`/`GH_TOKEN` then absolute `PATH` only (`shell: false`, `cwd: tmpdir()`; planted `./gh.exe` ignored); Node `<24` exits `2` cleanly before dynamic import; `tests/collector/` imports zero `src/cli/` modules (`normalizeConfig()` lives in `src/collector/config.mjs`); `lynceus init` defaults `--port 4173` (busy fallback `0`, explicit `--port <N>` bind failure exits `5`), resets auto-loaded `./lynceus.json` AND explicit `--config <path>` `includePrivate` to `false` while preserving `includePrivate: true` when CLI `--include-private` is passed, resolves `System32\rundll32.exe` / `PATH`-only opener with `cwd: tmpdir()` (planted `./rundll32.exe` ignored), and logs URL safely on spawn failure; off-CWD invocation finds assets via `import.meta.url`; `collect`/`build`/`schedule` reject `config.includePrivate: true` without explicit `--include-private` (unless `--public-only`), reject `--include-private --public-only` conflict (`exit 2`), reject missing `--config` on `schedule` (`exit 2`), reject Actions private config (`exit 2`), print public-history caveat in `--help` and scrubbed `warnings` to stderr, enforce `render --counts` default & `assertStrictCountsOnly` + `build --counts-out`-only rule, and keep prior SVGs intact on failed runs.
-* **C8 (**`cli` **Trusted-Anchor Symlink Confinement, Bounded Reads,** `O_EXCL` **& Permissions):** `fs-safe.mjs` succeeds inside real `os.tmpdir()` on macOS (`/var` -> `/private/var`), Linux, and Windows; `writeVerifiedJson` creates missing parent directories safely under trusted-anchor confinement while rejecting child/out-dir/target symlinks with `exit 5`; `readBoundedJsonFile` rejects symlinks (`exit 5`) and wraps malformed JSON without raw file excerpts (`exit 2`); `writeVerifiedJson` writes `O_EXCL` (`wx`) with `0o600` when `scope.mode === 'public+private'`.
+* **C7 (**`cli` **Auth, Subcommands, Off-CWD, Browser Fallback & Private Gate):** `resolveToken()` checks `GITHUB_TOKEN`/`GH_TOKEN` then absolute `PATH` only (`shell: false`, `cwd: tmpdir()`; planted `./gh.exe` ignored); Node `<24` exits `2` cleanly before dynamic import; `tests/collector/` imports zero `src/cli/` modules (`normalizeConfig()` lives in `src/collector/config.mts`); `lynceus init` defaults `--port 4173` (busy fallback `0`, explicit `--port <N>` bind failure exits `5`), resets auto-loaded `./lynceus.json` AND explicit `--config <path>` `includePrivate` to `false` while preserving `includePrivate: true` when CLI `--include-private` is passed, resolves `System32\rundll32.exe` / `PATH`-only opener with `cwd: tmpdir()` (planted `./rundll32.exe` ignored), and logs URL safely on spawn failure; off-CWD invocation finds assets via `import.meta.url`; `collect`/`build`/`schedule` reject `config.includePrivate: true` without explicit `--include-private` (unless `--public-only`), reject `--include-private --public-only` conflict (`exit 2`), reject missing `--config` on `schedule` (`exit 2`), reject Actions private config (`exit 2`), print public-history caveat in `--help` and scrubbed `warnings` to stderr, enforce `render --counts` default & `assertStrictCountsOnly` + `build --counts-out`-only rule, and keep prior SVGs intact on failed runs.
+* **C8 (**`cli` **Trusted-Anchor Symlink Confinement, Bounded Reads,** `O_EXCL` **& Permissions):** `fs-safe.mts` succeeds inside real `os.tmpdir()` on macOS (`/var` -> `/private/var`), Linux, and Windows; `writeVerifiedJson` creates missing parent directories safely under trusted-anchor confinement while rejecting child/out-dir/target symlinks with `exit 5`; `readBoundedJsonFile` rejects symlinks (`exit 5`) and wraps malformed JSON without raw file excerpts (`exit 2`); `writeVerifiedJson` writes `O_EXCL` (`wx`) with `0o600` when `scope.mode === 'public+private'`.
 * **C9 (**`builder-ui` **Localhost Security Boundary):** Pre-route `Host` guard (`400`) covers ALL requests (`GET /`, static `GET` routes, and `POST /api/*`); unsupported HTTP methods return `405` zero CORS; static JS/MJS responses emit `text/javascript; charset=utf-8` and `/favicon.ico` returns `200` `image/x-icon`; `POST /api/*` enforces `Origin` (`403`), `Sec-Fetch-Site` (`403`), Bearer SHA-256 (`401`), `Content-Type` (`415`), `<= 32 KB` (`413`), strict booleans (`400`), `no-store`/`nosniff`/`Referrer-Policy`/`frame-ancestors 'none'` on every response, per-request CSP `nonce` + `form-action 'none'`, zero disk writes, opaque error JSON, and `POST /api/config` delivery.
-* **C10 (**`builder-ui` **Zero-**`innerHTML`**, Visual Parity, Browser Run & Pages Leak Scan):** Static `app.js` check passes zero `innerHTML`/zero `localStorage`/zero inline `style=`; localhost run captures & deletes `window.__LYNCEUS_BOOTSTRAP__`, passes `POST /api/*`, renders UI private-history caveat, non-fatal `warnings` banner, fatal `POST /api/preview`/`discover` error banners clearing stale SVGs while `POST /api/schedule` errors preserve valid Workbench SVG previews, `Schedule` tab `0`-agent guidance + `toolRef`/pre-publish guidance + `Download script` (`Blob`) + `privacyNotice` banner; switches `52w` ↔ `26w` via `POST /api/preview` cleanly while keeping visual-only toggles `< 25 ms`; `dist-pages/` served under `/<repo>/` subpath boots purely from `<!-- LYNCEUS_BOOTSTRAP -->` demo mode (fetching `./favicon.ico` cleanly `200`, switching `52w`/`26w` while preserving `Configure` edits, opening offline `Schedule` tab with `0` `/api/*` requests & `0` console/404 errors, zero horizontal overflow at `1440×900` & `390×844`) and passes `build-pages.mjs` leak scan; `README.md` satisfies the `S2` quickstart/prerequisites/caveat checklist.
+* **C10 (**`builder-ui` **Zero-**`innerHTML`**, Visual Parity, Browser Run & Pages Leak Scan):** Static `app.js` check passes zero `innerHTML`/zero `localStorage`/zero inline `style=`; localhost run captures & deletes `window.__LYNCEUS_BOOTSTRAP__`, passes `POST /api/*`, renders UI private-history caveat, non-fatal `warnings` banner, fatal `POST /api/preview`/`discover` error banners clearing stale SVGs while `POST /api/schedule` errors preserve valid Workbench SVG previews, `Schedule` tab `0`-agent guidance + `toolRef`/pre-publish guidance + `Download script` (`Blob`) + `privacyNotice` banner; switches `52w` ↔ `26w` via `POST /api/preview` cleanly while keeping visual-only toggles `< 25 ms`; `dist-pages/` served under `/<repo>/` subpath boots purely from `<!-- LYNCEUS_BOOTSTRAP -->` demo mode (fetching `./favicon.ico` cleanly `200`, switching `52w`/`26w` while preserving `Configure` edits, opening offline `Schedule` tab with `0` `/api/*` requests & `0` console/404 errors, zero horizontal overflow at `1440×900` & `390×844`) and passes `build-pages.mts` leak scan; `README.md` satisfies the `S2` quickstart/prerequisites/caveat checklist.
 * **C11 (**`cli` **Refresh Snippets & Orphan Force-Replace):** `lynceus schedule` and `POST /api/schedule` enforce `--include-private` gating and `--target actions` private rejection (`exit 2` / `400`), apply all defaults & flags (`--task-name LynceusProfileRefresh`, `--owner` noreply override, default private non-repo `--script-path` vs sibling to non-repo `--config`, rejection of `--script-path` inside `--repo-dir` / `os.tmpdir()` / `/tmp` / `/var/tmp` or on `--target actions`, `path.resolve()` normalization for all local paths including explicit relative `--out-dir` vs normalized closed relative POSIX `--config`/`--out-dir` for `actions`), run character/metacharacter validation **after** `path.resolve()` across all parameters plus resolved `cwd`, `<resolved-bin-path>`, `<abs-ps1-path>`, and `<abs-sh-path>`, reject leading `-` on path inputs, PowerShell Unicode quotes (`\u2018`–`\u201E`), YAML line breaks (`\u0085`/`\u2028`/`\u2029`), `cron` `%` across resolved local paths/`--git-email`, trailing `\` on `<abs-ps1-path>`, dot-segment/leading-`-`/`.git` `subpath`/`config`/`out-dir`, `--script-path` on `actions`, and `refs/`/`main`/`master`/`HEAD` branch values, generate syntactically valid PowerShell `& 'node'` `.ps1` (preserving explicit `--out-dir` during cleanup) + exact Win32 registration `-Argument '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "..."'` (checked by PowerShell AST/parser or cross-OS validator + regex checks) and `%`-free POSIX `.sh` + `crontab` line + `chmod 600` instruction + `--` operands, verify injectable `defaultToolRef` + `PINNED_ACTIONS_CHECKOUT` + `PINNED_ACTIONS_SETUP_NODE` use valid 40-hex SHAs with `node-version: '24'`, `persist-credentials: false`, `on: [schedule, workflow_dispatch]`, YAML single-quoted `env:`, pre-publish failure when `--tool-ref` omitted while `defaultToolRef === null`, include `-c commit.gpgsign=false` + UTC noreply author + `0o700` temp cleanup, and pass local bare-remote tests verifying `git ls-remote --symref origin HEAD` non-`main` default-branch rejection, `--force-with-lease=refs/heads/...`, `main` untouched, and empty-diff skip.
 * **C12 (**`profile-integration` **Dry-Run Readiness):** Validates `mephistos-homunculus[bot]`, `mephistos-euphorion[bot]`, `mephistos-wagner[bot]` (`includePrivate: true`, `separate`, `52w`, `breakdown`, `squares`, `friendly`, `generated`, `agent-activity`, `raw`) against mocked `build` + `-TaskName LynceusProfileRefresh` `& 'node'` `.ps1` snippet cleanly before Deploy live execution.
 
@@ -612,7 +613,7 @@ None — Revision 5 resolves all `Design round 2, final` items cleanly for scope
 | -- | -- | -- | -- |
 | Approve `Design` closeout & start Build swarm in `H:\src\lynceus` | End of Design | Gate before Build execution | `Design further read` clears cleanly and fresh Antigravity session opens in `H:\src\lynceus` |
 | Install local Windows Task Scheduler daily job | Deploy (after `C1`–`C12` + Test lenses pass) | Owner workstation setup | `.ps1` saved in user-private non-repo folder with `chmod 600`/user ACLs; scheduled run exits `0` updating only `generated` |
-| Set `DEFAULT_TOOL_REF` in `snippets.mjs` to `v0.1.0` commit SHA | Deploy (after `v0.1.0` lands on `mephistopheles4/lynceus`) | Pre-publish CI release pin | Default `lynceus schedule --target actions` runs without manual `--tool-ref` override and `npm run lint && npm test && npm run build:pages` re-passes on the updated commit (tagging `v0.1.1` if `v0.1.0` shipped `null`) |
+| Set `DEFAULT_TOOL_REF` in `snippets.mts` to `v0.1.0` commit SHA | Deploy (after `v0.1.0` lands on `mephistopheles4/lynceus`) | Pre-publish CI release pin | Default `lynceus schedule --target actions` runs without manual `--tool-ref` override and `npm run lint && npm test && npm run build:pages` re-passes on the updated commit (tagging `v0.1.1` if `v0.1.0` shipped `null`) |
 | First live push to `mephistopheles4/mephistopheles4` `generated` (`--include-private`) | Deploy | **Hard-to-reverse / public history** | Verify on GitHub: single orphan commit, UTC noreply author, `6` SVGs only, `0` `counts.json`, `0` private names |
 | Merge `README.md` `<picture>` edits onto `mephistopheles4/mephistopheles4` `main` | Deploy | **Public profile visibility** | Profile README renders Light & Dark SVGs for all 3 bots via GitHub camo with zero broken images |
 | Enable GitHub Pages (`dist-pages/`) | Deploy (optional) | Public static hosting | Live Pages URL loads demo UI with `SYNTHETIC DEMO DATA` badge and `0` console/network errors under subpath |

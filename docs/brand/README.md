@@ -1,11 +1,11 @@
 # Brand
 
 The README art: the mark, the card and the how-it-works figure. All of it is
-written by [`scripts/brand.mjs`](../../scripts/brand.mjs); do not edit the SVGs
+written by [`scripts/brand.mts`](../../scripts/brand.mts); do not edit the SVGs
 by hand. `npm test` fails when a committed file no longer matches the script.
 
 ```sh
-node scripts/brand.mjs
+node scripts/brand.mts
 ```
 
 It is drawn in the Aviation design system's tool-mark construction, the one

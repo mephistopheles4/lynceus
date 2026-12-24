@@ -1,6 +1,7 @@
 # GitHub Actions updates only. Lynceus has zero runtime or dev dependencies
 # (dependencies: {} and devDependencies: {} in package.json) and refuses lockfiles
-# — see CONTRIBUTING.md and SECURITY.md.
+# — see CONTRIBUTING.md and SECURITY.md. The type checker in gates/ is pinned to
+# exact versions and updated by hand.
 #
 # Every `uses:` line in .github/workflows/ is pinned to a commit SHA with a
 # version-shaped comment beside it. Dependabot updates the SHA and comment

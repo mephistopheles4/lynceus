@@ -36,9 +36,9 @@
   "dependencies": {},
   "devDependencies": {},
   "scripts": {
-    "check": "node scripts/check.mjs",
-    "lint": "node scripts/lint.mjs",
-    "test": "node scripts/test.mjs",
-    "build:pages": "node scripts/build-pages.mjs"
+    "check": "node scripts/check.mts",
+    "lint": "node scripts/lint.mts",
+    "test": "node scripts/test.mts",
+    "build:pages": "node scripts/build-pages.mts"
   }
 }
