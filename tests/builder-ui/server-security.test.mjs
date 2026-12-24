@@ -518,21 +518,6 @@ test('C9: POST /api/schedule enforces 400 validations and opaque errors without 
     const actionsOk = JSON.parse(resBlankScriptOnActions.text);
     assert.equal(actionsOk.filename, 'lynceus.yml');
 
-    // toolRef + packagePin simultaneous -> 400
-    const resConflict = await rawHttpRequest({
-      port: srv.port,
-      method: 'POST',
-      path: '/api/schedule',
-      headers: apiHeaders(srv.port, srv.sessionToken),
-      body: JSON.stringify({
-        target: 'actions',
-        config: publicCfg,
-        toolRef: sha40,
-        packagePin: 'lynceus@0.1.0'
-      })
-    });
-    assert.equal(resConflict.status, 400);
-
     // actions + includePrivate: true -> 400
     const resPrivateActions = await rawHttpRequest({
       port: srv.port,
@@ -543,7 +528,7 @@ test('C9: POST /api/schedule enforces 400 validations and opaque errors without 
     });
     assert.equal(resPrivateActions.status, 400);
 
-    // pre-publish defaultToolRef === null without toolRef/packagePin -> 400
+    // pre-publish defaultToolRef === null without toolRef -> 400
     const resPrepublish = await rawHttpRequest({
       port: srv.port,
       method: 'POST',

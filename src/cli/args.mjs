@@ -48,7 +48,7 @@ const BOOLEAN_FLAGS = ['no-open', 'include-private', 'public-only', 'quiet'];
 const VALUE_FLAGS = [
   'config', 'port', 'out', 'date', 'counts', 'out-dir', 'owner', 'scope-type', 'layout', 'detail',
   'mark-style', 'label-mode', 'branch', 'subpath', 'markdown-base', 'counts-out', 'script-path',
-  'target', 'repo-dir', 'tool-ref', 'package-pin', 'git-name', 'git-email', 'task-name'
+  'target', 'repo-dir', 'tool-ref', 'git-name', 'git-email', 'task-name'
 ];
 
 const COMMAND_FLAGS = Object.freeze({
@@ -61,7 +61,7 @@ const COMMAND_FLAGS = Object.freeze({
   build: ['config', 'out-dir', 'counts-out', 'include-private', 'public-only', 'date', 'quiet'],
   schedule: [
     'config', 'out-dir', 'script-path', 'target', 'repo-dir', 'owner', 'branch', 'subpath',
-    'include-private', 'public-only', 'tool-ref', 'package-pin', 'git-name', 'git-email', 'task-name'
+    'include-private', 'public-only', 'tool-ref', 'git-name', 'git-email', 'task-name'
   ]
 });
 
@@ -165,9 +165,6 @@ export function parseCliArgs(argv) {
     throw new UsageError('--include-private and --public-only cannot be used together');
   }
   if (command === 'schedule') {
-    if (options.toolRef !== undefined && options.packagePin !== undefined) {
-      throw new UsageError('--tool-ref and --package-pin cannot be used together');
-    }
     if (options.target === 'actions' && options.scriptPath !== undefined) {
       throw new UsageError('--script-path is not valid with --target actions');
     }
@@ -193,8 +190,8 @@ Usage:
   lynceus schedule   [--config <path>] [--out-dir <dir>] [--script-path <path>]
                      [--target <task-scheduler|cron|actions>] [--repo-dir <path>] [--owner <slug>]
                      [--branch <name>] [--subpath <path>] [--include-private] [--public-only]
-                     [--tool-ref <40-hex-sha>] [--package-pin <spec>] [--git-name <name>]
-                     [--git-email <email>] [--task-name <name>]
+                     [--tool-ref <40-hex-sha>] [--git-name <name>] [--git-email <email>]
+                     [--task-name <name>]
 
 Defaults:
   init              serves the builder UI on 127.0.0.1:4173 (falls back to an ephemeral port)

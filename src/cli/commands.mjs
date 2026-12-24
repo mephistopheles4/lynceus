@@ -367,7 +367,6 @@ export async function runSchedule(options = {}, deps = {}) {
     outDir: options.outDir,
     scriptPath: options.scriptPath,
     toolRef: options.toolRef,
-    packagePin: options.packagePin,
     gitName: options.gitName,
     gitEmail: options.gitEmail,
     taskName: options.taskName,

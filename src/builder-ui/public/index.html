@@ -352,7 +352,7 @@
           </div>
 
           <div id="schedule-demo-guidance" class="guidance-box" hidden>
-            Static demo mode runs purely in the browser without a local backend. Install Lynceus and run <code class="inline-code">lynceus schedule --config ./lynceus.json --target task-scheduler|cron|actions</code> locally to generate verified refresh scripts.
+            Static demo mode runs purely in the browser without a local backend. Check out the Lynceus repository beside your profile repository and, from your profile repository, run <code class="inline-code">node ../lynceus/bin/lynceus.mjs schedule --config ./lynceus.json --target cron</code> to generate a verified refresh script. Use <code class="inline-code">task-scheduler</code> on Windows, or <code class="inline-code">actions</code> with <code class="inline-code">--tool-ref</code> and a Lynceus commit SHA.
           </div>
 
           <div id="schedule-local-pane" hidden>
@@ -376,22 +376,18 @@
                 </div>
               </div>
 
-              <div class="field-row-3">
+              <div class="field-row-2">
                 <div class="field-group">
                   <label class="field-label" for="schedule-repo-dir">REPO DIR</label>
                   <input id="schedule-repo-dir" class="atlas-input mono-input" type="text" autocomplete="off" spellcheck="false" value=".">
                 </div>
                 <div class="field-group">
                   <label class="field-label" for="schedule-tool-ref">TOOL REF (40-HEX SHA, ACTIONS)</label>
-                  <input id="schedule-tool-ref" class="atlas-input mono-input" type="text" autocomplete="off" spellcheck="false" placeholder="Required pre-publish for actions">
-                </div>
-                <div class="field-group">
-                  <label class="field-label" for="schedule-package-pin">PACKAGE PIN (OPTIONAL)</label>
-                  <input id="schedule-package-pin" class="atlas-input mono-input" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. lynceus@0.1.0">
+                  <input id="schedule-tool-ref" class="atlas-input mono-input" type="text" autocomplete="off" spellcheck="false" placeholder="Required for actions">
                 </div>
               </div>
 
-              <p id="schedule-prepublish-note" class="inline-note" hidden>Pre-publish GitHub Actions workflows require a 40-hex Tool Ref commit SHA (or post-publish Package Pin like lynceus@0.1.0), cannot combine both, and always enforce public-only scans.</p>
+              <p id="schedule-prepublish-note" class="inline-note" hidden>GitHub Actions workflows require a 40-hex Tool Ref commit SHA and always enforce public-only scans.</p>
               <p id="schedule-private-note" class="inline-note" hidden>Private counts mode is active: generated SVGs include daily aggregate totals from private activity and remain visible in public git history once pushed. GitHub Actions rejects private mode.</p>
 
               <div class="action-bar">

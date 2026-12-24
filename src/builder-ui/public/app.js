@@ -305,7 +305,6 @@ export function initApp() {
     scheduleTaskName: document.getElementById('schedule-task-name'),
     scheduleRepoDir: document.getElementById('schedule-repo-dir'),
     scheduleToolRef: document.getElementById('schedule-tool-ref'),
-    schedulePackagePin: document.getElementById('schedule-package-pin'),
     schedulePrepublishNote: document.getElementById('schedule-prepublish-note'),
     schedulePrivateNote: document.getElementById('schedule-private-note'),
     scheduleErrorBanner: document.getElementById('schedule-error-banner'),
@@ -604,7 +603,6 @@ export function initApp() {
     dom.scheduleScriptPath.disabled = isActions;
     dom.scheduleTaskName.disabled = target !== 'task-scheduler';
     dom.scheduleToolRef.disabled = !isActions;
-    dom.schedulePackagePin.disabled = !isActions;
     dom.schedulePrepublishNote.hidden = !isActions;
     dom.schedulePrivateNote.hidden = state.config.includePrivate !== true;
 
@@ -965,8 +963,7 @@ export function initApp() {
         scriptPath: dom.scheduleScriptPath.disabled ? undefined : dom.scheduleScriptPath.value,
         taskName: dom.scheduleTaskName.disabled ? undefined : dom.scheduleTaskName.value,
         repoDir: dom.scheduleRepoDir.value,
-        toolRef: dom.scheduleToolRef.disabled ? undefined : dom.scheduleToolRef.value,
-        packagePin: dom.schedulePackagePin.disabled ? undefined : dom.schedulePackagePin.value
+        toolRef: dom.scheduleToolRef.disabled ? undefined : dom.scheduleToolRef.value
       });
       state.scheduleError = '';
       state.scheduleResult = res;

@@ -81,7 +81,7 @@ test('build and schedule flags', () => {
   assert.equal(options.scriptPath, 's.sh');
   assert.equal(options.taskName, 'T');
   assert.equal(options.publicOnly, true);
-  assert.equal(parseCliArgs(['schedule', '--package-pin', 'lynceus@0.1.0']).options.packagePin, 'lynceus@0.1.0');
+  usageError(['schedule', '--package-pin', 'x'], /Unknown flag/);
 });
 
 test('unknown commands, unknown flags and positional arguments are usage errors', () => {
@@ -152,9 +152,7 @@ test('owner, branch and subpath use the shared collector validators', () => {
   usageError(['schedule', '--subpath=a/.git'], /--subpath/);
 });
 
-test('schedule: --tool-ref + --package-pin conflict and --script-path with actions', () => {
-  usageError(['schedule', '--tool-ref', 'a'.repeat(40), '--package-pin', 'lynceus@0.1.0'], /--tool-ref and --package-pin/);
-  usageError(['schedule', '--package-pin=lynceus@0.1.0', '--tool-ref=' + 'b'.repeat(40)], /--tool-ref and --package-pin/);
+test('schedule: --script-path with actions', () => {
   usageError(['schedule', '--target', 'actions', '--script-path', 's.sh'], /--script-path/);
   usageError(['schedule', '--script-path=s.sh', '--target=actions'], /--script-path/);
   assert.equal(parseCliArgs(['schedule', '--target', 'actions']).options.target, 'actions');
@@ -170,7 +168,7 @@ test('usage errors never echo flag values', () => {
 
 test('help text lists every command and carries the public-history caveat', () => {
   const help = formatHelpText();
-  for (const word of ['init', 'collect', 'render', 'build', 'schedule', '--help', '--version', '--include-private', '--public-only', '--tool-ref', '--package-pin']) {
+  for (const word of ['init', 'collect', 'render', 'build', 'schedule', '--help', '--version', '--include-private', '--public-only', '--tool-ref']) {
     assert.ok(help.includes(word), word);
   }
   assert.match(help, /pushed\s+--include-private SVGs persist visible daily totals in public repository history/);

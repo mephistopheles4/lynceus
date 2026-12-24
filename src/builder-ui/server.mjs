@@ -344,10 +344,6 @@ export async function startServer({
         throw new ValidationError('--script-path is not valid with --target actions');
       }
       const toolRef = optionalTrimmedString(body.toolRef);
-      const packagePin = optionalTrimmedString(body.packagePin);
-      if (toolRef !== undefined && packagePin !== undefined) {
-        throw new ValidationError('--tool-ref and --package-pin cannot be used together');
-      }
 
       const result = generateScheduleSnippetFn({
         target,
@@ -360,7 +356,6 @@ export async function startServer({
         repoDir: optionalTrimmedString(body.repoDir),
         scriptPath,
         toolRef,
-        packagePin,
         gitName: optionalTrimmedString(body.gitName),
         gitEmail: optionalTrimmedString(body.gitEmail),
         taskName: optionalTrimmedString(body.taskName),
