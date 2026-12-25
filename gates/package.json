@@ -4,6 +4,6 @@
   "description": "The type checker for this repository. Only the type check needs it; nobody who runs Lynceus installs it.",
   "devDependencies": {
     "@types/node": "24.19.2",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   }
 }
