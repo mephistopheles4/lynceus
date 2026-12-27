@@ -8,9 +8,9 @@ by hand. `npm test` fails when a committed file no longer matches the script.
 node scripts/brand.mts
 ```
 
-It is drawn in the Aviation design system's tool-mark construction, the one
-athanor and grimoire use: an ink square, paper linework, and the deck's amber
-spent once, on the heatmap cell the loupe has found. The Builder UI keeps its
+It is drawn in the tool-mark construction athanor and grimoire use: an ink
+square, paper linework, and one amber, spent once, on the heatmap cell the
+loupe has found. The Builder UI keeps its
 own star-atlas design ([`docs/DESIGN.md`](../DESIGN.md)); none of this touches it.
 
 | File | Use |
