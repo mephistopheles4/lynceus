@@ -10,9 +10,9 @@
 //   lynceus-card.svg                the README banner and social card, 1280 by 640
 //   lynceus-how-it-works.svg        one refresh, end to end (README figure)
 //
-// The README art follows the Aviation design system's tool marks (athanor,
-// grimoire): an ink square, paper linework, and the deck's amber spent once,
-// on the one heatmap cell the loupe has found. The Builder UI keeps its own
+// The README art follows the tool marks of athanor and grimoire: an ink
+// square, paper linework, and one amber, spent once, on the one heatmap cell
+// the loupe has found. The Builder UI keeps its own
 // star-atlas design (docs/DESIGN.md); none of this touches it.
 //
 // IBM Plex Mono is inlined from docs/brand/fonts/ so each file renders the same
